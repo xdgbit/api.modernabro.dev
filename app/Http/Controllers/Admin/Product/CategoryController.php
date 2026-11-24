@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\Product;
 
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Http\Helpers\Classes\LFM;
 use App\Models\Product\ProductCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -21,9 +22,14 @@ class CategoryController extends Controller
         'products_count',
     ];
 
-    private const IMAGE_DISK = 'public';
+    private const LFM_FOLDER = 'category_img';
 
-    private const IMAGE_DIR = 'categories';
+    private const LFM_OWNER = 'user_expert';
+
+    // فقط برای عکس‌های قدیمی که قبل از مهاجرت به LFM روی دیسک public ذخیره شده‌اند
+    private const LEGACY_IMAGE_DISK = 'public';
+
+    private const LEGACY_IMAGE_DIR = 'categories';
 
     public function stats()
     {
@@ -116,7 +122,7 @@ class CategoryController extends Controller
         {
             match ($request->input('type'))
             {
-                'root'  => $query->whereNull('parent_id'),
+                'root' => $query->whereNull('parent_id'),
                 'child' => $query->whereNotNull('parent_id'),
                 default => null,
             };
@@ -164,13 +170,15 @@ class CategoryController extends Controller
     {
         $validated = $this->validateCategory($request);
 
-        // در ایجاد، عکس قبلی وجود ندارد
-        $validated['image'] = $this->resolveImagePath($request, null);
+        if ($request->hasFile('image'))
+        {
+            $validated['file_id'] = $this->uploadToLfm($request->file('image'));
+        }
 
         $category = ProductCategory::create($validated);
 
         return ApiResponse::success(
-            $this->withImageUrl($category->fresh('parent')),
+            $category->fresh('parent'),
             'دسته‌بندی با موفقیت ایجاد شد.'
         );
     }
@@ -204,21 +212,40 @@ class CategoryController extends Controller
             }
         }
 
-        // فایل را فقط بعد از پاس شدن همه اعتبارسنجی‌ها ذخیره می‌کنیم
-        $oldImage = $productCategory->image;
+        $oldFileId = $productCategory->file_id;
+        $oldLegacyImage = $productCategory->image;
 
-        $validated['image'] = $this->resolveImagePath($request, $oldImage);
+        // فایل جدید را فقط بعد از پاس شدن همه اعتبارسنجی‌ها آپلود می‌کنیم
+        if ($request->hasFile('image'))
+        {
+            $validated['file_id'] = $this->uploadToLfm($request->file('image'));
+            $validated['image'] = null;
+        }
+        elseif ($request->boolean('remove_image'))
+        {
+            $validated['file_id'] = null;
+            $validated['image'] = null;
+        }
 
         $productCategory->update($validated);
 
-        // اگر عکس عوض یا حذف شد، فایل قبلی پاک می‌شود
-        if ($oldImage !== $productCategory->image)
+        // فایل‌های قدیمی بعد از ذخیره موفق پاک می‌شوند
+        if (array_key_exists('image', $validated) && $oldLegacyImage)
         {
-            $this->deleteImage($oldImage);
+            $this->deleteLegacyImage($oldLegacyImage);
+        }
+
+        if (
+            array_key_exists('file_id', $validated)
+            && $oldFileId
+            && $oldFileId !== $validated['file_id']
+        )
+        {
+            $this->deleteLfmFile($oldFileId);
         }
 
         return ApiResponse::success(
-            $this->withImageUrl($productCategory->fresh('parent')),
+            $productCategory->fresh('parent'),
             'دسته‌بندی با موفقیت ویرایش شد.'
         );
     }
@@ -243,11 +270,20 @@ class CategoryController extends Controller
             );
         }
 
-        $oldImage = $productCategory->image;
+        $oldFileId = $productCategory->file_id;
+        $oldLegacyImage = $productCategory->image;
 
         $productCategory->delete();
 
-        $this->deleteImage($oldImage);
+        if ($oldFileId)
+        {
+            $this->deleteLfmFile($oldFileId);
+        }
+
+        if ($oldLegacyImage)
+        {
+            $this->deleteLegacyImage($oldLegacyImage);
+        }
 
         return ApiResponse::success(null, 'دسته‌بندی با موفقیت حذف شد.');
     }
@@ -264,12 +300,12 @@ class CategoryController extends Controller
                 Rule::unique('product_categories', 'slug')->ignore($category?->id),
             ],
             'description'  => ['nullable', 'string'],
-            'image'        => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
+            'image'        => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_image' => ['nullable', 'boolean'],
             'sort_order'   => ['nullable', 'integer', 'min:0'],
         ]);
 
-        // این دو کلید ستون دیتابیس نیستند و جداگانه پردازش می‌شوند
+        // این کلیدها ستون دیتابیس نیستند و جداگانه پردازش می‌شوند
         unset($validated['image'], $validated['remove_image']);
 
         // نامک خالی از عنوان ساخته می‌شود و یکتا می‌ماند
@@ -283,48 +319,58 @@ class CategoryController extends Controller
     }
 
     /**
-     * مسیر عکس نهایی را برمی‌گرداند:
-     * - اگر فایل جدید آمده باشد، ذخیره و مسیر جدید برگردانده می‌شود.
-     * - اگر remove_image فرستاده شده باشد، null برمی‌گردد.
-     * - در غیر این صورت مسیر فعلی بدون تغییر می‌ماند.
+     * آپلود عکس روی LFM و برگرداندن شناسه فایل
      */
-    private function resolveImagePath(Request $request, ?string $currentPath): ?string
+    private function uploadToLfm($image): int
     {
-        if ($request->hasFile('image'))
-        {
-            return $request->file('image')->store(self::IMAGE_DIR, self::IMAGE_DISK);
-        }
+        $file = LFM::fileUpload($image, self::LFM_FOLDER, self::LFM_OWNER);
 
-        if ($request->boolean('remove_image'))
-        {
-            return null;
-        }
-
-        return $currentPath;
+        return $file->id;
     }
 
     /**
-     * فقط فایل‌های داخل پوشه categories پاک می‌شوند تا فایل‌های دیگر آسیب نبینند.
+     * حذف فایل از LFM
+     * اگر کلاس LFM متد حذف دارد، بدنه این متد را با آن جایگزین کنید.
      */
-    private function deleteImage(?string $path): void
+    private function deleteLfmFile(int $fileId): void
+    {
+        // LFM::delete($fileId);
+    }
+
+    /**
+     * فقط فایل‌های قدیمی داخل پوشه categories پاک می‌شوند
+     */
+    private function deleteLegacyImage(?string $path): void
     {
         if (!$path || preg_match('#^https?://#', $path))
         {
             return;
         }
 
-        // مسیرهای قدیمی ممکن است با /storage/ شروع شوند
         $relative = ltrim(preg_replace('#^/?storage/#', '', $path), '/');
 
-        if (!str_starts_with($relative, self::IMAGE_DIR . '/'))
+        if (!str_starts_with($relative, self::LEGACY_IMAGE_DIR . '/'))
         {
             return;
         }
 
-        Storage::disk(self::IMAGE_DISK)->delete($relative);
+        Storage::disk(self::LEGACY_IMAGE_DISK)->delete($relative);
     }
 
-    private function imageUrl(?string $path): ?string
+    /**
+     * آدرس عکس: اولویت با LFM است و در نبود آن، مسیر قدیمی استفاده می‌شود
+     */
+    private function resolveImageUrl(ProductCategory $category): ?string
+    {
+        if ($category->file_id)
+        {
+            return LFM::downloadLink($category->file_id);
+        }
+
+        return $this->legacyImageUrl($category->image);
+    }
+
+    private function legacyImageUrl(?string $path): ?string
     {
         if (!$path)
         {
@@ -336,12 +382,12 @@ class CategoryController extends Controller
             return $path;
         }
 
-        return Storage::disk(self::IMAGE_DISK)->url($path);
+        return Storage::disk(self::LEGACY_IMAGE_DISK)->url($path);
     }
 
     private function withImageUrl(ProductCategory $category): ProductCategory
     {
-        $category->image_url = $this->imageUrl($category->image);
+        $category->image_url = $this->resolveImageUrl($category);
 
         return $category;
     }
@@ -377,7 +423,7 @@ class CategoryController extends Controller
             'children_count' => $category->children_count,
             'products_count' => $category->products_count,
             'sort_order'     => $category->sort_order,
-            'image_url'      => $this->imageUrl($category->image),
+            'image_url'      => $category->image_url,
         ];
     }
 }

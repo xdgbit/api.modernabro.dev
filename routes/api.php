@@ -14,6 +14,10 @@ Route::post('/v1/orders', [OrderController::class, 'store'])
     ->middleware('throttle:10,1');
 
 Route::get('/v1/products', [ProductController::class, 'index']);
+use App\Http\Controllers\Api\CategoryController;
+
+Route::get('/v1/categories', [CategoryController::class, 'index']);
+Route::get('/v1/categories/{category:slug}', [CategoryController::class, 'show']);
 
 // Customer Authentication
 Route::prefix('v1/customer/auth')->group(function () {
