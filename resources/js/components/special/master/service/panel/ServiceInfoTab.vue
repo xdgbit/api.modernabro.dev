@@ -20,18 +20,6 @@ const statusOptions = [
     {value: false, label: 'غیرفعال'},
 ]
 
-const iconOptions = [
-    {value: 'scan-search', label: 'اسکن و تشخیص'},
-    {value: 'droplets', label: 'آب و نشتی'},
-    {value: 'flame', label: 'گرمایشی'},
-    {value: 'settings', label: 'موتورخانه و تجهیزات'},
-    {value: 'wrench', label: 'لوله‌کشی و تعمیر'},
-    {value: 'gauge', label: 'پمپ و فشار'},
-    {value: 'snowflake', label: 'سرمایشی'},
-    {value: 'waves', label: 'استخر و سونا'},
-    {value: 'shield-check', label: 'آتش‌نشانی'},
-]
-
 const inputClass =
     'w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:cursor-not-allowed disabled:bg-slate-100'
 
@@ -46,7 +34,7 @@ const form = ref({
     slug: '',
     service_category_id: '',
     tag: '',
-    icon: 'wrench',
+    phone: '',
     is_active: true,
     is_in_demand: false,
     sort_order: 0,
@@ -133,7 +121,7 @@ async function getData()
             slug: service.slug ?? '',
             service_category_id: service.service_category_id ?? '',
             tag: service.tag ?? '',
-            icon: service.icon ?? 'wrench',
+            phone: service.phone ?? '',          // جایگزین icon
             is_active: !!service.is_active,
             is_in_demand: !!service.is_in_demand,
             sort_order: Number(service.sort_order ?? 0),
@@ -207,7 +195,7 @@ async function saveService()
             slug: slugify(form.value.slug),
             service_category_id: form.value.service_category_id || null,
             tag: form.value.tag.trim() || null,
-            icon: form.value.icon,
+            phone: form.value.phone.trim() || null,   // جایگزین icon
             is_active: !!form.value.is_active,
             is_in_demand: !!form.value.is_in_demand,
             sort_order: Number(form.value.sort_order),
@@ -385,6 +373,19 @@ onMounted(getData)
                             :class="inputClass"
                         />
                     </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">
+                            شماره تماس
+                        </label>
+                        <input
+                            v-model="form.phone"
+                            type="tel"
+                            dir="ltr"
+                            placeholder="09123456789"
+                            :disabled="readOnly"
+                            :class="inputClass"
+                        />
+                    </div>
                 </div>
             </div>
 
@@ -393,25 +394,6 @@ onMounted(getData)
                 <h3 class="mb-5 font-bold text-slate-800">تنظیمات نمایش</h3>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="mb-2 block text-sm font-medium text-slate-700">
-                            آیکون
-                        </label>
-                        <select
-                            v-model="form.icon"
-                            :disabled="readOnly"
-                            :class="inputClass"
-                        >
-                            <option
-                                v-for="option in iconOptions"
-                                :key="option.value"
-                                :value="option.value"
-                            >
-                                {{ option.label }}
-                            </option>
-                        </select>
-                    </div>
-
                     <div>
                         <label class="mb-2 block text-sm font-medium text-slate-700">
                             ترتیب نمایش

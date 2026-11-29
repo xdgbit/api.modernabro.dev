@@ -12,14 +12,15 @@ class ContactMessage extends Model
     protected $appends = [
         'jalali_submitted_at'
     ];
-    protected $fillable = [
+    protected $guarded = [];
+   /* protected $fillable = [
         'mobile',
         'subject',
         'message',
         'is_read',
         'full_name',
         'submitted_at',
-    ];
+    ];*/
 
     public function getJalaliSubmittedAtAttribute()
     {

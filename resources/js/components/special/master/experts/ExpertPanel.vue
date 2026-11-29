@@ -8,12 +8,10 @@ import {
 import axios from 'axios'
 
 import {
-    UserRoundCog,
     Phone,
     Mail,
     Lock,
     CheckCircle2,
-    ShieldCheck,
 } from 'lucide-vue-next'
 
 
@@ -49,11 +47,7 @@ const loading = ref(false)
 
 const saving = ref(false)
 
-const rolesLoading = ref(false)
-
 const errors = ref({})
-
-const roles = ref([])
 
 
 const form = ref({
@@ -63,14 +57,14 @@ const form = ref({
     last_name: '',
 
     mobile_number: '',
+
     username: '',
+
     national_code: '',
 
     email: '',
 
     password: '',
-
-    role_id: '',
 
     is_active: true,
 
@@ -84,35 +78,6 @@ const form = ref({
 const isEdit = ref(
     !!props.expertId
 )
-
-
-/* ======================================================
-   Load Roles
-====================================================== */
-
-async function loadRoles()
-{
-    rolesLoading.value = true
-
-    try
-    {
-        const response = await axios.get(Routes.expert.roles)
-        if (response.data.success)
-        {
-            roles.value = response.data.data.roles ?? []
-        }
-
-    } catch (error)
-    {
-        console.error(
-            'خطا در دریافت نقش‌ها:',
-            error
-        )
-    } finally
-    {
-        rolesLoading.value = false
-    }
-}
 
 
 /* ======================================================
@@ -154,7 +119,11 @@ async function loadExpert()
                 last_name:
                     expert.last_name ??
                     '',
-                username: expert.username ?? '',
+
+                username:
+                    expert.username ??
+                    '',
+
                 national_code:
                     expert.national_code ??
                     '',
@@ -168,10 +137,6 @@ async function loadExpert()
                     '',
 
                 password:
-                    '',
-
-                role_id:
-                    expert.role_id ??
                     '',
 
                 is_active:
@@ -224,10 +189,11 @@ async function save()
             national_code: form.value.national_code,
             email: form.value.email,
             password: form.value.password,
-            role_id: form.value.role_id,
             is_active: form.value.is_active,
             username: form.value.username,
         }
+
+
         const response = props.expertId
             ? await axios.patch(
                 url,
@@ -318,10 +284,7 @@ function fieldError(field)
 
 onMounted(async () =>
 {
-    await Promise.all([
-        loadRoles(),
-        loadExpert(),
-    ])
+    await loadExpert()
 })
 
 </script>
@@ -356,7 +319,6 @@ onMounted(async () =>
             autocomplete="off"
             @submit.prevent="save"
         >
-
 
 
             <!-- ردیف اول: نام و نام خانوادگی -->
@@ -509,64 +471,6 @@ onMounted(async () =>
                     </p>
                 </div>
 
-            </div>
-
-            <!-- ==================================================
-                 نقش و دسترسی
-            ================================================== -->
-
-            <div class="relative rounded-2xl border border-slate-200 bg-white p-5">
-                <div class="mb-5 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <div
-                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600"
-                        >
-                            <ShieldCheck :size="18"/>
-                        </div>
-
-                        <div>
-                            <h3 class="font-semibold text-slate-800">
-                                نقش و دسترسی
-                            </h3>
-
-                            <p class="text-xs text-slate-500">
-                                تعیین سطح دسترسی کارشناس
-                            </p>
-                        </div>
-                    </div>
-
-                    <span
-                        class="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-600"
-                    >
-            مدیریت نقش
-        </span>
-                </div>
-
-                <label class="mb-1.5 block text-sm font-medium text-slate-700">
-                    نقش کارشناس
-                </label>
-
-                <select
-                    v-model="form.role_id"
-                    :disabled="rolesLoading"
-                    class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:cursor-wait disabled:bg-slate-100"
-                >
-                    <option value="" disabled>
-                        {{ rolesLoading ? 'در حال دریافت نقش‌ها...' : 'انتخاب نقش کارشناس' }}
-                    </option>
-
-                    <option
-                        v-for="role in roles"
-                        :key="role.id"
-                        :value="role.id"
-                    >
-                        {{ role.label }}
-                    </option>
-                </select>
-
-                <p class="mt-2 text-xs text-slate-500">
-                    نقش انتخاب‌شده، سطح دسترسی کارشناس را مشخص می‌کند.
-                </p>
             </div>
 
 

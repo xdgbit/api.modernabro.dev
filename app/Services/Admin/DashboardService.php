@@ -47,14 +47,14 @@ class DashboardService
         $today = Carbon::today()->toDateString();
 
         // یک بار محاسبه می‌شود و در آمار و وضعیت واحدها مشترک است
-        $unitStatus = $this->getUnitStatus($today);
+//        $unitStatus = $this->getUnitStatus($today);
 
         return [
-            'stats'              => $this->getStats($unitStatus, $today),
-            'unit_status'        => $unitStatus,
-            'latest_guest'       => $this->getLatestGuest(),
-            'latest_reservation' => $this->getLatestReservation(),
-            'latest_unit'        => $this->getLatestUnit(),
+//            'stats'              => $this->getStats($unitStatus, $today),
+//            'unit_status'        => $unitStatus,
+//            'latest_guest'       => $this->getLatestGuest(),
+//            'latest_reservation' => $this->getLatestReservation(),
+//            'latest_unit'        => $this->getLatestUnit(),
         ];
     }
 

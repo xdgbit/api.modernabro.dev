@@ -161,6 +161,7 @@ import {ref, onMounted} from 'vue'
 import axios from 'axios'
 import {toast as $toast} from 'vue-sonner'
 import Swal from 'sweetalert2'
+import {ClipboardList, FolderKanban, MapPin, Plus, Users, Wrench} from "lucide-vue-next";
 
 /*
 |--------------------------------------------------------------------------
@@ -280,13 +281,6 @@ const toggleRead = async () =>
         toggling.value = false
     }
 }
-
-
-/*
-|--------------------------------------------------------------------------
-| Delete
-|--------------------------------------------------------------------------
-*/
 
 const deleteMessage = async () =>
 {

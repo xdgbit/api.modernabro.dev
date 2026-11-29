@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\Public\ContactMessageController;
+use App\Http\Controllers\Api\Public\FaqController;
+use App\Http\Controllers\Api\Public\ServiceController;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Api\CategoryController;
@@ -12,6 +15,12 @@ use App\Http\Controllers\Api\Customer\OrderController as CustomerOrderController
 
 Route::prefix('v1')->group(function () {
 
+    Route::get('/faq', [FaqController::class, 'index']);
+
+    Route::group(['prefix' => 'contact'], function () {
+        Route::post('/submit', [ContactMessageController::class, 'submit'])
+            ->middleware('throttle:5,1');
+    });
     // Products
     Route::prefix('product')->group(function () {
         Route::get('/list', [ProductController::class, 'index']);
@@ -23,6 +32,15 @@ Route::prefix('v1')->group(function () {
             Route::get('/', [CategoryController::class, 'index']);
         });
     });
+
+    Route::prefix('services')
+        ->middleware('throttle:60,1')
+        ->group(function () {
+            Route::get('/', [ServiceController::class, 'index'])->name('index');
+            Route::get('featured', [ServiceController::class, 'featured'])->name('featured');
+            Route::get('categories', [ServiceController::class, 'categories'])->name('categories');
+            Route::get('{slug}', [ServiceController::class, 'show'])->name('show');
+        });
 
     // Categories
     Route::prefix('categories')->group(function () {

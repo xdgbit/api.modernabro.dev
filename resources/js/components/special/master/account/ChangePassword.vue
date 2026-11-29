@@ -22,7 +22,7 @@ const submit = async () =>
     try
     {
         const response = await axios.post(
-            Routes.admin.account.change_password,
+            Routes.account.change_password,
             form.value
         )
 

@@ -1,113 +1,150 @@
-<script setup>
+
+<script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
+
 import {
-    ShoppingCart,
+    ClipboardList,
     Wallet,
-    Package,
-    AlertTriangle,
+    Clock,
+    Wrench,
     Plus,
-    Boxes,
+    Settings,
     Users,
-    Tag,
+    MapPin,
+    ShoppingBag,
+    Package,
+    FolderKanban,
+    MessageSquare,
+    BriefcaseBusiness,
+    ArrowLeft,
+    Phone,
+    Droplets,
+    ChevronLeft,
 } from 'lucide-vue-next'
 
-
-/*
-|--------------------------------------------------------------------------
-| State
-|--------------------------------------------------------------------------
-*/
-
 const loading = ref(false)
-const error = ref(null)
+const error = ref<string | null>(null)
 
 const stats = ref({
-    today_orders: 0,
+    today_requests: 0,
     today_revenue: 0,
-    unpaid_orders: 0,
-    low_stock: 0,
+    pending_requests: 0,
+    active_projects: 0,
 })
 
-const latestOrders = ref([])
+const latestRequests = ref<any[]>([])
 
-
-/*
-|--------------------------------------------------------------------------
-| Quick Links
-|--------------------------------------------------------------------------
-*/
-
-const quickLinks = [
-    { title: 'سفارش‌ها', description: 'مشاهده و پیگیری سفارش‌ها', icon: ShoppingCart, href: Routes.orders.index },
-    { title: 'محصول جدید', description: 'افزودن محصول به فروشگاه', icon: Plus, href: Routes.product.index },
-    { title: 'موجودی انبار', description: 'بررسی و به‌روزرسانی موجودی', icon: Boxes, href: Routes.inventory.index },
-    { title: 'مشتریان', description: 'مدیریت مشتریان و آدرس‌ها', icon: Users, href: Routes.customer.index },
+const serviceLinks = [
+    {
+        title: 'مدیریت خدمات',
+        description: 'ثبت و مدیریت خدمات تأسیساتی',
+        icon: Wrench,
+        href: Routes.service.datatable,
+    },
+    {
+        title: 'دسته‌بندی خدمات',
+        description: 'مدیریت گروه‌های خدماتی',
+        icon: Settings,
+        href: Routes.service.categories.datatable,
+    },
+    {
+        title: 'مدیریت مشتریان',
+        description: 'مشاهده و مدیریت مشتریان',
+        icon: Users,
+        href: Routes.customer.datatable,
+    },
+    {
+        title: 'پیام‌های تماس',
+        description: 'مشاهده پیام‌های مشتریان',
+        icon: MessageSquare,
+        href: Routes.contact_message.datatable,
+    },
+    {
+        title: 'مدیریت متخصصان',
+        description: 'مدیریت نیروهای اجرایی',
+        icon: BriefcaseBusiness,
+        href: Routes.expert.datatable,
+    },
+    {
+        title: 'مدیریت سفارش‌ها',
+        description: 'پیگیری سفارش‌های فروشگاه',
+        icon: ClipboardList,
+        href: Routes.orders.datatable,
+    },
 ]
 
+const storeLinks = [
+    {
+        title: 'محصولات فروشگاه',
+        description: 'مدیریت و ثبت محصولات',
+        icon: ShoppingBag,
+        href: Routes.product.datatable,
+    },
+    {
+        title: 'افزودن محصول',
+        description: 'ثبت محصول جدید',
+        icon: Plus,
+        href: Routes.product.store,
+    },
+    {
+        title: 'موجودی انبار',
+        description: 'بررسی موجودی محصولات',
+        icon: Package,
+        href: Routes.inventory.datatable,
+    },
+]
 
-/*
-|--------------------------------------------------------------------------
-| Helpers
-|--------------------------------------------------------------------------
-*/
+const serviceCategories = [
+    'تشخیص ترکیدگی و نم‌زدگی',
+    'لوله‌کشی آب سرد و گرم',
+    'فاضلاب و تأسیسات ساختمان',
+    'پکیج و آبگرمکن',
+    'موتورخانه مرکزی',
+    'پمپ آب و مخازن',
+    'تصفیه آب',
+    'شیرآلات و تجهیزات بهداشتی',
+    'سیستم‌های گرمایشی و سرمایشی',
+    'استخر، سونا و جکوزی',
+    'حفر و تعمیر چاه',
+    'تأسیسات کشاورزی و گلخانه',
+]
 
-function formatNumber(value)
-{
+function formatNumber(value: unknown) {
     return Number(value ?? 0).toLocaleString('fa-IR')
 }
 
-function formatAmount(value)
-{
-    return `${Number(value ?? 0).toLocaleString('fa-IR')} تومان`
+function formatAmount(value: unknown) {
+    return `${formatNumber(value)} تومان`
 }
 
-const orderStatusClass = {
-    pending: 'bg-slate-100 text-slate-600',
-    paid: 'bg-blue-100 text-blue-700',
-    processing: 'bg-amber-100 text-amber-700',
-    shipped: 'bg-indigo-100 text-indigo-700',
-    delivered: 'bg-emerald-100 text-emerald-700',
-    cancelled: 'bg-rose-100 text-rose-700',
-    returned: 'bg-violet-100 text-violet-700',
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| Load Data
-|--------------------------------------------------------------------------
-*/
-
-async function loadDashboard()
-{
+async function loadDashboard() {
     loading.value = true
     error.value = null
 
-    try
-    {
-        const response = await axios.get(Routes.admin.dashboard.get_data)
+    try {
+        const response = await axios.get(
+            Routes.dashboard.get_data
+        )
+
         const data = response.data.data ?? {}
 
         stats.value = {
-            today_orders: data.stats?.today_orders ?? 0,
+            today_requests: data.stats?.today_requests ?? 0,
             today_revenue: data.stats?.today_revenue ?? 0,
-            unpaid_orders: data.stats?.unpaid_orders ?? 0,
-            low_stock: data.stats?.low_stock ?? 0,
+            pending_requests: data.stats?.pending_requests ?? 0,
+            active_projects: data.stats?.active_projects ?? 0,
         }
 
-        latestOrders.value = data.latest_orders ?? []
-    }
-    catch (err)
-    {
+        latestRequests.value = data.latest_requests ?? []
+
+    } catch (err: any) {
         console.error('خطا در دریافت اطلاعات داشبورد:', err)
 
         error.value =
             err?.response?.data?.message ??
             'خطا در دریافت اطلاعات داشبورد.'
-    }
-    finally
-    {
+    } finally {
         loading.value = false
     }
 }
@@ -115,152 +152,261 @@ async function loadDashboard()
 onMounted(loadDashboard)
 </script>
 
-
 <template>
-
-    <div class="space-y-6" dir="rtl">
+    <div class="space-y-6 pb-8" dir="rtl">
 
         <!-- Header -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-black text-slate-800">
+                    داشبورد مدیریت
+                </h1>
 
-        <div>
-            <h1 class="text-2xl font-bold text-slate-800">داشبورد</h1>
-            <p class="mt-1 text-sm text-slate-400">خلاصه وضعیت فروشگاه امروز</p>
+                <p class="mt-2 text-sm text-slate-500">
+                    مدیریت خدمات و فعالیت‌های تأسیساتی نسیم دشت مشهد
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2 rounded-xl border border-teal-100 bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-700">
+                <Droplets :size="18" />
+                مرکز خدمات تأسیساتی
+            </div>
         </div>
 
+        <!-- Company Info -->
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-l from-slate-900 via-slate-800 to-teal-900 p-6 text-white shadow-sm">
+            <div class="relative z-10 flex flex-wrap items-center justify-between gap-6">
+                <div>
+                    <div class="mb-3 flex items-center gap-2 text-sm text-teal-300">
+                        <span class="h-2 w-2 rounded-full bg-teal-400"></span>
+                        خدمات تخصصی تأسیسات مکانیکی آب ساختمان
+                    </div>
+
+                    <h2 class="text-xl font-black">
+                        نسیم دشت مشهد
+                    </h2>
+
+                    <p class="mt-2 max-w-xl text-sm leading-7 text-slate-300">
+                        اجرای تخصصی، تعمیرات و راه‌اندازی انواع تأسیسات
+                        ساختمانی با بیش از ۲۵ سال سابقه مستقیم.
+                    </p>
+
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <span class="rounded-lg bg-white/10 px-3 py-1.5 text-xs">
+                            بیش از ۲۵ سال تجربه
+                        </span>
+                        <span class="rounded-lg bg-white/10 px-3 py-1.5 text-xs">
+                            خدمات صفر تا صد
+                        </span>
+                        <span class="rounded-lg bg-white/10 px-3 py-1.5 text-xs">
+                            مشهد و خراسان رضوی
+                        </span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-3 text-sm">
+                    <a href="tel:09153213956"
+                       class="flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 transition hover:bg-white/20">
+                        <Phone :size="17" />
+                        09153213956
+                    </a>
+
+                    <a href="tel:09055010051"
+                       class="flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 transition hover:bg-white/20">
+                        <Phone :size="17" />
+                        09055010051
+                    </a>
+                </div>
+            </div>
+
+            <Droplets
+                :size="180"
+                class="absolute -bottom-14 -left-10 text-white/[0.04]"
+            />
+        </div>
 
         <!-- Error -->
-
-        <div
-            v-if="error"
-            class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600"
-        >
+        <div v-if="error"
+             class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
             {{ error }}
         </div>
 
-
-        <!-- Stats -->
-
-        <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <!-- Statistics -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="flex items-center gap-2 text-xs text-slate-400">
-                    <ShoppingCart :size="15" />
-                    سفارش‌های امروز
+                <div class="flex items-center justify-between">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+                        <ClipboardList :size="22" />
+                    </div>
+                    <span class="text-xs text-slate-400">امروز</span>
                 </div>
-                <div class="mt-3 text-2xl font-bold text-slate-800">
-                    {{ formatNumber(stats.today_orders) }}
+
+                <p class="mt-4 text-sm text-slate-500">
+                    درخواست‌های خدمات
+                </p>
+
+                <div class="mt-2 text-2xl font-black text-slate-800">
+                    {{ loading ? '...' : formatNumber(stats.today_requests) }}
                 </div>
             </div>
 
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="flex items-center gap-2 text-xs text-slate-400">
-                    <Wallet :size="15" />
-                    فروش امروز
+                <div class="flex items-center justify-between">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                        <Wallet :size="22" />
+                    </div>
+                    <span class="text-xs text-slate-400">امروز</span>
                 </div>
-                <div class="mt-3 text-2xl font-bold text-teal-700">
-                    {{ formatAmount(stats.today_revenue) }}
+
+                <p class="mt-4 text-sm text-slate-500">
+                    درآمد خدمات
+                </p>
+
+                <div class="mt-2 text-xl font-black text-emerald-700">
+                    {{ loading ? '...' : formatAmount(stats.today_revenue) }}
                 </div>
             </div>
 
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="flex items-center gap-2 text-xs text-slate-400">
-                    <AlertTriangle :size="15" class="text-amber-500" />
-                    پرداخت نشده
+                <div class="flex items-center justify-between">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                        <Clock :size="22" />
+                    </div>
+                    <span class="text-xs text-slate-400">نیازمند پیگیری</span>
                 </div>
-                <div class="mt-3 text-2xl font-bold text-amber-600">
-                    {{ formatNumber(stats.unpaid_orders) }}
+
+                <p class="mt-4 text-sm text-slate-500">
+                    درخواست‌های در انتظار
+                </p>
+
+                <div class="mt-2 text-2xl font-black text-amber-600">
+                    {{ loading ? '...' : formatNumber(stats.pending_requests) }}
                 </div>
             </div>
 
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="flex items-center gap-2 text-xs text-slate-400">
-                    <Package :size="15" class="text-rose-500" />
-                    کم‌موجودی یا ناموجود
+                <div class="flex items-center justify-between">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                        <FolderKanban :size="22" />
+                    </div>
+                    <span class="text-xs text-slate-400">فعال</span>
                 </div>
-                <div class="mt-3 text-2xl font-bold text-rose-600">
-                    {{ formatNumber(stats.low_stock) }}
+
+                <p class="mt-4 text-sm text-slate-500">
+                    پروژه‌های در حال اجرا
+                </p>
+
+                <div class="mt-2 text-2xl font-black text-indigo-600">
+                    {{ loading ? '...' : formatNumber(stats.active_projects) }}
                 </div>
             </div>
 
         </div>
 
-
-        <!-- Latest orders -->
-
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-
-            <div class="border-b border-slate-100 px-5 py-4">
-                <h2 class="font-bold text-slate-800">آخرین سفارش‌ها</h2>
-            </div>
-
-            <div v-if="loading" class="px-5 py-10 text-center text-sm text-slate-400">
-                <i class="fa-solid fa-spinner fa-spin text-teal-600"></i>
-            </div>
-
-            <div v-else-if="!latestOrders.length" class="px-5 py-10 text-center text-sm text-slate-400">
-                سفارشی ثبت نشده است.
-            </div>
-
-            <div v-else class="overflow-x-auto">
-                <table class="w-full text-right text-sm">
-                    <thead class="bg-slate-50 text-xs text-slate-500">
-                    <tr>
-                        <th class="px-5 py-3 font-semibold">شماره سفارش</th>
-                        <th class="px-5 py-3 font-semibold">گیرنده</th>
-                        <th class="px-5 py-3 font-semibold">مبلغ</th>
-                        <th class="px-5 py-3 font-semibold">وضعیت</th>
-                        <th class="px-5 py-3 font-semibold">تاریخ</th>
-                    </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                    <tr v-for="order in latestOrders" :key="order.id">
-                        <td dir="ltr" class="px-5 py-3 font-medium text-slate-800">{{ order.code }}</td>
-                        <td class="px-5 py-3 text-slate-600">{{ order.receiver_name }}</td>
-                        <td class="px-5 py-3 font-semibold text-slate-800">{{ formatAmount(order.total_amount) }}</td>
-                        <td class="px-5 py-3">
-                                <span
-                                    class="rounded-lg px-2.5 py-1 text-xs font-semibold"
-                                    :class="orderStatusClass[order.status] ?? 'bg-slate-100 text-slate-600'"
-                                >
-                                    {{ order.status_label ?? order.status }}
-                                </span>
-                        </td>
-                        <td class="px-5 py-3 text-slate-500">{{ order.jalali_created_at ?? '—' }}</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-
-        </div>
-
-
-        <!-- Quick links -->
-
+        <!-- Main Services -->
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
 
-            <h2 class="mb-4 font-bold text-slate-800">دسترسی سریع</h2>
+            <div class="mb-5 flex items-center justify-between">
+                <div>
+                    <h2 class="font-black text-slate-800">
+                        مدیریت فعالیت‌ها
+                    </h2>
+                    <p class="mt-1 text-xs text-slate-400">
+                        دسترسی به بخش‌های اصلی مجموعه
+                    </p>
+                </div>
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-
-                <a
-                    v-for="link in quickLinks"
-                    :key="link.title"
-                    :href="link.href"
-                    class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-teal-300 hover:bg-teal-50/40"
-                >
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-                        <component :is="link.icon" :size="18" />
-                    </div>
-                    <div>
-                        <div class="text-sm font-semibold text-slate-700">{{ link.title }}</div>
-                        <div class="mt-0.5 text-xs text-slate-400">{{ link.description }}</div>
-                    </div>
-                </a>
-
+                <Wrench :size="22" class="text-teal-600" />
             </div>
 
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <a
+                    v-for="link in serviceLinks"
+                    :key="link.title"
+                    :href="link.href"
+                    class="group flex items-center gap-3 rounded-xl border border-slate-100 p-4 transition hover:border-teal-200 hover:bg-teal-50/50"
+                >
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition group-hover:bg-teal-100 group-hover:text-teal-700">
+                        <component :is="link.icon" :size="20" />
+                    </div>
+
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-sm font-bold text-slate-700">
+                            {{ link.title }}
+                        </h3>
+                        <p class="mt-1 text-xs text-slate-400">
+                            {{ link.description }}
+                        </p>
+                    </div>
+
+                    <ChevronLeft :size="17" class="text-slate-300 group-hover:text-teal-600" />
+                </a>
+            </div>
+        </div>
+
+        <!-- Store -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-black text-slate-800">
+                        مدیریت فروشگاه
+                    </h2>
+                    <p class="mt-1 text-xs text-slate-400">
+                        بخش فروش محصولات و تجهیزات تأسیساتی
+                    </p>
+                </div>
+
+                <span class="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+                    فاز دوم توسعه
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <a
+                    v-for="link in storeLinks"
+                    :key="link.title"
+                    :href="link.href"
+                    class="flex items-center gap-3 rounded-xl border border-slate-100 p-4 transition hover:border-blue-200 hover:bg-blue-50/50"
+                >
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                        <component :is="link.icon" :size="20" />
+                    </div>
+
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-700">
+                            {{ link.title }}
+                        </h3>
+                        <p class="mt-1 text-xs text-slate-400">
+                            {{ link.description }}
+                        </p>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Coverage -->
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
+            <div class="flex items-center gap-3">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+                    <MapPin :size="22" />
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800">
+                        مناطق تحت پوشش خدمات
+                    </h3>
+                    <p class="mt-1 text-xs text-slate-400">
+                        مشهد، چناران، قوچان و سراسر خراسان رضوی
+                    </p>
+                </div>
+            </div>
+
+            <div class="text-xs font-semibold text-teal-700">
+                ارائه خدمات در محل مشتری
+            </div>
         </div>
 
     </div>
-
 </template>

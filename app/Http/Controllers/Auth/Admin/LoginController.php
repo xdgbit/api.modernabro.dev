@@ -80,9 +80,9 @@ class LoginController extends Controller
             ->guard('user_expert')
             ->attempt(
                 [
-                    'username' => $username,
-                    'password' => $validated['password'],
-                    'status'   => true,
+                    'username'  => $username,
+                    'password'  => $validated['password'],
+                    'is_active' => true,
                 ],
                 false
             );

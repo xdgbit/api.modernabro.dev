@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin\Service;
 
 use App\Helpers\ApiResponse;
-use App\Http\Controllers\Controller;
-use App\Models\Service\Service;
-use App\Models\Service\ServiceCategory;
 use Illuminate\Http\Request;
+use App\Models\Service\Service;
 use Illuminate\Validation\Rule;
+use App\Http\Controllers\Controller;
+use App\Models\Service\ServiceCategory;
 
 class ServiceController extends Controller
 {
@@ -169,9 +169,7 @@ class ServiceController extends Controller
 
         $service = Service::create($validated);
 
-        return ApiResponse::success(
-            $service->fresh(['category'])
-        );
+        return ApiResponse::success($service->fresh(['category']));
     }
 
     public function update(Request $request, Service $service)
@@ -180,9 +178,7 @@ class ServiceController extends Controller
 
         $service->update($validated);
 
-        return ApiResponse::success(
-            $service->fresh(['category'])
-        );
+        return ApiResponse::success($service->fresh(['category']));
     }
 
     public function destroy(Service $service)
@@ -205,8 +201,8 @@ class ServiceController extends Controller
             ],
             'service_category_id' => ['nullable', 'integer', 'exists:service_categories,id'],
             'tag'                 => ['nullable', 'string', 'max:100'],
-            'icon'                => ['required', 'string', 'max:100'],
             'is_active'           => ['required', 'boolean'],
+            'phone'               => ['required', 'string'],
             'is_in_demand'        => ['boolean'],
             'sort_order'          => ['required', 'integer', 'min:0'],
             'short_description'   => ['nullable', 'string', 'max:500'],

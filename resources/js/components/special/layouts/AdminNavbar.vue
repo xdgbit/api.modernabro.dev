@@ -21,6 +21,7 @@ import {
     LayoutGrid,
     Layers,
     Percent,
+    CircleHelp,
 } from 'lucide-vue-next'
 import {subscribeExpertBadgeUpdates} from '@/services/pushEvent'
 
@@ -71,6 +72,11 @@ const mainItems = [
     { title: 'داشبورد', path: '/dashboard', icon: LayoutDashboard },
     { title: 'مشتریان', path: '/customers', icon: Users },
     { title: 'خدمات', path: '/services', icon: Package },
+    {
+        title: 'سؤالات متداول',
+        path: '/faq',
+        icon: CircleHelp,
+    },
     { title: 'دسته‌بندی خدمات', path: '/service/categories', icon: Layers },
     { title: 'پیام‌های تماس با ما', path: '/contact-messages', icon: MessageSquareText },
     { title: 'کارشناسان', path: '/experts', icon: Headset, superAdminOnly: true },
@@ -89,7 +95,7 @@ const dropdownMenus = [
             { title: 'نظرات محصولات', path: '/product/reviews', icon: Star },
         ],
     },
-    {
+    /*{
         key: 'marketing',
         title: 'مدیریت محتوا و بازاریابی',
         icon: Percent,
@@ -97,7 +103,7 @@ const dropdownMenus = [
             { title: 'کدهای تخفیف', path: '/discount-codes', icon: Ticket },
             { title: 'مقالات', path: '/articles', icon: FileText },
         ],
-    },
+    },*/
     {
         key: 'settings',
         title: 'تنظیمات و پیکربندی',

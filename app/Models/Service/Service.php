@@ -26,6 +26,7 @@ class Service extends Model
         'sort_order',
         'description',
         'short_description',
+        'phone',
         'meta_title',
         'meta_description',
     ];

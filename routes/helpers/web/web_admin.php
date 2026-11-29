@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\FaqController;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Admin\OrderController;
@@ -75,6 +76,13 @@ Route::group(['prefix' => 'service'], function () {
         Route::get('/datatable/', [ReviewController::class, 'datatable']);
         Route::post('/approve/{id}', [ReviewController::class, 'approve']);
     });
+});
+Route::group(['prefix' => 'faq'], function () {
+    Route::post('/store', [FaqController::class, 'store']);
+    Route::post('/jspanel/', [FaqController::class, 'jspanel']);
+    Route::get('/datatable/', [FaqController::class, 'datatable']);
+    Route::patch('/update/{faq}', [FaqController::class, 'update']);
+    Route::delete('/destroy/{faq}', [FaqController::class, 'destroy']);
 });
 Route::group(['prefix' => 'product'], function () {
     Route::get('/stats', [ProductController::class, 'stats']);

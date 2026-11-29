@@ -29,6 +29,11 @@ const router = createRouter({
                     component: () => import('@/components/special/master/dashboard/Dashboard.vue'),
                 },
                 {
+                    path: 'faq',
+                    name: 'admin.faq',
+                    component: () => import('@/components/special/master/faq/Main.vue'),
+                },
+                {
                     path: 'products',
                     name: 'admin.products',
                     component: () => import('@/components/special/master/product/catalog/Main.vue'),

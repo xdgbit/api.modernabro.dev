@@ -4,9 +4,12 @@ namespace App\Http\Controllers\TestOrDeveloper;
 
 use App\Jobs\PusherNotifications\BeamsNotification;
 use App\Jobs\SendUltraFastSMS;
-use App\Models\User\UserCustomer;
+
+//use App\Models\User\UserCustomer;
+use App\Models\User\UserExpert;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
 
@@ -16,8 +19,17 @@ class TestController extends Controller
 {
     public function common(Request $request)
     {
-       $r = \App\Models\Order\Order::select('id', 'code', 'user_customer_id')->get();
-        dd('sadsa',$r);
+        $UserExpert = UserExpert::query()->find(91);
+
+        $UserExpert->password = Hash::make('Admin1404@#');
+        $UserExpert->save();
+
+
+        dd($UserExpert->id);
+
+
+        $r = \App\Models\Order\Order::select('id', 'code', 'user_customer_id')->get();
+        dd('sadsa', $r);
         $otp = '1234567';
         $mobile = '09338251884';
         $job = new SendUltraFastSMS(

@@ -108,6 +108,13 @@ export default {
         update: '/admin/settings/update',
         get_data: '/admin/settings/get_data',
     },
+    faq: {
+        store: '/admin/faq/store',
+        jspanel: '/admin/faq/jspanel',
+        datatable: '/admin/faq/datatable',
+        update: (faqId) => `/admin/faq/update/${faqId}`,
+        destroy: (faqId) => `/admin/faq/destroy/${faqId}`,
+    },
     expert: {
         roles: '/admin/expert/roles',
         store: '/admin/expert/store',
@@ -116,6 +123,7 @@ export default {
         show: (id) => `/admin/expert/show/${id}`,
         update: (id) => `/admin/expert/update/${id}`,
     },
+
     dashboard: {
         get_data: '/admin/dashboard/get_data',
         get_badge_data: '/admin/dashboard/get_badge_data',
