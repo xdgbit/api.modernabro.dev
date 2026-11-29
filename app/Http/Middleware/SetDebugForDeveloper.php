@@ -10,7 +10,6 @@ class SetDebugForDeveloper
     {
         if (config('developer.app_debug_for_developer'))
         {
-
             if (session_status() === PHP_SESSION_NONE)
             {
                 session_start();

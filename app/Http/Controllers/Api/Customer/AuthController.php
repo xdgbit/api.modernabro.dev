@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api\Customer;
 
+use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Jobs\SendUltraFastSMS;
 use App\Models\User\Customer\UserCustomer;
 use App\Models\User\Customer\UserCustomerVerifyMobileCode;
 use Illuminate\Http\Request;
@@ -26,6 +28,7 @@ class AuthController extends Controller
 
         $mobile = $validated['mobile_number'];
         $bypass = is_set_developer_token();
+
         if (!$bypass)
         {
             $ipKey = 'customer-otp-ip:' . $request->ip();
@@ -44,19 +47,14 @@ class AuthController extends Controller
                     'message' => 'تعداد درخواست کد تأیید بیش از حد مجاز است.',
                 ], 429);
             }
-
-            RateLimiter::hit($ipKey, 3600);
-            RateLimiter::hit($mobileKey, 900);
         }
 
-        // اگر مشتری وجود نداشته باشد، به عنوان مشتری جدید ساخته می‌شود
         $customer = UserCustomer::firstOrCreate(
             ['mobile_number' => $mobile],
             ['is_active' => false]
         );
 
         $isNewCustomer = $customer->wasRecentlyCreated;
-
         $availableRequests = $customer->verify_mobile_available_requests;
 
         if (!$bypass)
@@ -77,18 +75,22 @@ class AuthController extends Controller
                     'retry_after' => $pendingTime,
                 ], 429);
             }
+
+            RateLimiter::hit($ipKey, 3600);
+            RateLimiter::hit($mobileKey, 900);
         }
 
-        $otp = (string)random_int(100000, 999999);
+        $otp = (string)random_int(11111, 99999);
 
-        DB::transaction(function () use ($customer, $otp, &$verifyCode) {
+        DB::transaction(function () use ($customer, $otp) {
             UserCustomerVerifyMobileCode::where(
                 'user_customer_id',
                 $customer->id
-            )->whereNull('archived_at')
+            )
+                ->whereNull('archived_at')
                 ->update(['archived_at' => now()]);
 
-            $verifyCode = UserCustomerVerifyMobileCode::create([
+            UserCustomerVerifyMobileCode::create([
                 'user_customer_id' => $customer->id,
                 'verify_code'      => $otp,
                 'attempts'         => 0,
@@ -96,7 +98,34 @@ class AuthController extends Controller
             ]);
         });
 
-        // TODO: ارسال پیامک به شماره $mobile با کد $otp
+        try
+        {
+            $job = new SendUltraFastSMS(
+                ['VerifyCode' => $otp],
+                '42296',
+                $mobile,
+                'verify_mobile'
+            );
+
+            dispatch_sync($job);
+//            dispatch($job)->onQueue('verify_mobile');
+        } catch (\Throwable $e)
+        {
+            report($e);
+
+            UserCustomerVerifyMobileCode::where(
+                'user_customer_id',
+                $customer->id
+            )
+                ->whereNull('archived_at')
+                ->update(['archived_at' => now()]);
+
+            return ApiResponse::error(
+                'ارسال کد تأیید با خطا مواجه شد. لطفاً مجدداً تلاش کنید.',
+                [],
+                500
+            );
+        }
 
         return response()->json([
             'message'            => 'کد تأیید ارسال شد.',
@@ -104,7 +133,9 @@ class AuthController extends Controller
             'is_new'             => $isNewCustomer,
             'has_password'       => (bool)$customer->has_password,
             'expires_in'         => 900,
-            'available_requests' => $bypass ? $availableRequests : $availableRequests - 1,
+            'available_requests' => $bypass
+                ? $availableRequests
+                : $availableRequests - 1,
         ]);
     }
 
@@ -146,7 +177,7 @@ class AuthController extends Controller
 
         $validated = $request->validate([
             'mobile_number' => ['required', 'regex:/^09\d{9}$/'],
-            'verify_code'   => ['required', 'digits:6'],
+            'verify_code'   => ['required', 'digits:5'],
         ]);
 
         $bypass = is_set_developer_token();
@@ -299,8 +330,8 @@ class AuthController extends Controller
             'message'  => 'ok',
             'customer' => [
                 'id'            => $customer->id,
-                'first_name'    => $customer->first_name,
                 'last_name'     => $customer->last_name,
+                'first_name'    => $customer->first_name,
                 'mobile_number' => $customer->mobile_number,
                 'has_password'  => (bool)$customer->has_password,
             ],

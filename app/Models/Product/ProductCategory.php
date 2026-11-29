@@ -40,6 +40,7 @@ class ProductCategory extends Model
     {
         return $this->hasMany(Product::class, 'category_id');
     }
+
     public function getImageUrlAttribute(): ?string
     {
         if ($this->file_id)

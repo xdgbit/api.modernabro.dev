@@ -2,43 +2,85 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\SystemConfig;
+use App\Models\SiteSetting;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 
 class SettingController extends Controller
 {
+    /**
+     * ذخیره تنظیمات سایت
+     */
     public function update(Request $request)
     {
         $validated = $request->validate([
-            'site_name'       => ['nullable', 'string', 'max:255'],
-            'phone'           => ['required', 'string', 'max:50'],
-            'phone_secondary' => ['nullable', 'string', 'max:50'],
-            'email'           => ['nullable', 'email', 'max:255'],
-            'address'         => ['nullable', 'string', 'max:1000'],
-            'footer_text'     => ['nullable', 'string', 'max:1000'],
+            // هویت برند
+            'brand_name'          => ['required', 'string', 'max:255'],
+            'brand_subtitle'      => ['nullable', 'string', 'max:255'],
+            'logo'                => ['nullable', 'image', 'max:2048'],
+
+            // متون عمومی
+            'footer_description'  => ['nullable', 'string'],
+            'trust_text'          => ['nullable', 'string', 'max:255'],
+            'copyright_text'      => ['nullable', 'string', 'max:255'],
+            'about_text'          => ['nullable', 'string'],
+            'working_hours'       => ['nullable', 'string', 'max:255'],
+
+            // اطلاعات تماس
+            'contact_phone'       => ['nullable', 'string', 'max:255'],
+            'contact_email'       => ['nullable', 'email', 'max:255'],
+            'contact_address'     => ['nullable', 'string', 'max:255'],
+            'contact_map_url'     => ['nullable', 'url', 'max:255'],
+
+            // شبکه‌های اجتماعی
+            'socials'             => ['nullable', 'array'],
+            'socials.*.title'     => ['required_with:socials', 'string', 'max:100'],
+            'socials.*.url'       => ['required_with:socials', 'url', 'max:255'],
         ]);
 
-        $systemConfig = \DB::transaction(function () use ($validated) {
+        $setting = DB::transaction(function () use ($request, $validated) {
 
-            // حذف تمام تنظیمات قبلی
-            SystemConfig::query()->delete();
+            $setting = SiteSetting::current();
 
-            // ایجاد تنظیمات جدید
-            return SystemConfig::query()->create($validated);
+            // آپلود لوگو
+            if ($request->hasFile('logo')) {
+
+                // حذف لوگوی قبلی
+                if ($setting->logo_path) {
+                    Storage::disk('public')->delete($setting->logo_path);
+                }
+
+                $validated['logo_path'] = $request->file('logo')
+                    ->store('site-settings', 'public');
+            }
+
+            unset($validated['logo']);
+
+            // بروزرسانی تنظیمات
+            $setting->update($validated);
+
+            return $setting->fresh();
         });
 
         return ApiResponse::success(
-            $systemConfig,
+            $setting->toPublicArray(),
             'تنظیمات با موفقیت ذخیره شد.'
         );
     }
 
-    public function get_data(): \Illuminate\Http\JsonResponse
+    /**
+     * دریافت تنظیمات سایت در پنل مدیریت
+     */
+    public function get_data(): JsonResponse
     {
-        $system_config = SystemConfig::query()->first();
+        $setting = SiteSetting::current();
 
-        return ApiResponse::success($system_config);
+        return ApiResponse::success(
+            $setting->toPublicArray()
+        );
     }
 }

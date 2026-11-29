@@ -27,10 +27,17 @@ class ProductController extends Controller
         return ApiResponse::success(ProductResource::collection($products));
     }
 
-    public function show(Product $product)
+    public function show(string $slug)
     {
-        $product->load(['brand:id,title,slug', 'category:id,title,slug']);
-
+        $product = Product::query()
+            ->with([
+                'brand:id,title,slug',
+                'category:id,title,slug',
+                'files:id,product_id,file_id,is_cover'
+            ])
+            ->where('slug', $slug)
+            ->where('status', 'active')
+            ->firstOrFail();
         return ApiResponse::success(new ProductResource($product));
     }
 }

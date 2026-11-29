@@ -1,0 +1,521 @@
+<script setup>
+import {ref, computed, onMounted} from 'vue'
+
+const props = defineProps({
+    serviceId: {
+        type: [Number, String],
+        default: null,
+    },
+
+    readOnly: {
+        type: Boolean,
+        default: false,
+    },
+})
+
+const emit = defineEmits(['saved', 'loaded', 'close'])
+
+const statusOptions = [
+    {value: true, label: 'فعال'},
+    {value: false, label: 'غیرفعال'},
+]
+
+const iconOptions = [
+    {value: 'scan-search', label: 'اسکن و تشخیص'},
+    {value: 'droplets', label: 'آب و نشتی'},
+    {value: 'flame', label: 'گرمایشی'},
+    {value: 'settings', label: 'موتورخانه و تجهیزات'},
+    {value: 'wrench', label: 'لوله‌کشی و تعمیر'},
+    {value: 'gauge', label: 'پمپ و فشار'},
+    {value: 'snowflake', label: 'سرمایشی'},
+    {value: 'waves', label: 'استخر و سونا'},
+    {value: 'shield-check', label: 'آتش‌نشانی'},
+]
+
+const inputClass =
+    'w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:cursor-not-allowed disabled:bg-slate-100'
+
+const loading = ref(false)
+const saving = ref(false)
+const error = ref(null)
+
+const categories = ref([])
+
+const form = ref({
+    title: '',
+    slug: '',
+    service_category_id: '',
+    tag: '',
+    icon: 'wrench',
+    is_active: true,
+    is_in_demand: false,
+    sort_order: 0,
+    short_description: '',
+    description: '',
+})
+
+const canSave = computed(() =>
+    !props.readOnly && !saving.value && !loading.value
+)
+
+const isEdit = computed(() => !!props.serviceId)
+
+const statusBadge = computed(() =>
+    form.value.is_active
+        ? {label: 'منتشر شده', class: 'bg-emerald-100 text-emerald-700'}
+        : {label: 'پیش‌نویس', class: 'bg-slate-200 text-slate-600'}
+)
+
+const slugPreview = computed(() =>
+    form.value.slug
+        ? `/services/detail/${form.value.slug}`
+        : '—'
+)
+
+
+/*
+|--------------------------------------------------------------------------
+| Helpers
+|--------------------------------------------------------------------------
+*/
+
+function formatNumber(value)
+{
+    return Number(value ?? 0).toLocaleString('fa-IR')
+}
+
+// تبدیل متن فارسی/انگلیسی به slug ساده
+function slugify(text)
+{
+    return text
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^\w\u0600-\u06FF-]+/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Data
+|--------------------------------------------------------------------------
+*/
+
+async function getData()
+{
+    loading.value = true
+    error.value = null
+
+    try
+    {
+        const response = await axios.post(
+            Routes.service.jspanel,
+            {
+                service_id: props.serviceId || null,
+            }
+        )
+
+        const data = response.data.data
+
+        categories.value = data.categories ?? []
+
+        if (!data.service)
+        {
+            return
+        }
+
+        const service = data.service
+
+        form.value = {
+            title: service.title ?? '',
+            slug: service.slug ?? '',
+            service_category_id: service.service_category_id ?? '',
+            tag: service.tag ?? '',
+            icon: service.icon ?? 'wrench',
+            is_active: !!service.is_active,
+            is_in_demand: !!service.is_in_demand,
+            sort_order: Number(service.sort_order ?? 0),
+            short_description: service.short_description ?? '',
+            description: service.description ?? '',
+        }
+
+        emit('loaded', {
+            id: service.id,
+            title: service.title ?? '',
+        })
+    } catch (err)
+    {
+        console.error('خطا در دریافت اطلاعات خدمت:', err)
+
+        error.value =
+            err?.response?.data?.message ??
+            'خطا در دریافت اطلاعات خدمت.'
+    } finally
+    {
+        loading.value = false
+    }
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Validation & Save
+|--------------------------------------------------------------------------
+*/
+
+function validate()
+{
+    error.value = null
+
+    if (!form.value.title.trim())
+    {
+        error.value = 'عنوان خدمت را وارد کنید.'
+        return false
+    }
+
+    if (!form.value.slug.trim())
+    {
+        error.value = 'نامک (Slug) را وارد کنید.'
+        return false
+    }
+
+    if (Number(form.value.sort_order) < 0)
+    {
+        error.value = 'ترتیب نمایش نمی‌تواند منفی باشد.'
+        return false
+    }
+
+    return true
+}
+
+async function saveService()
+{
+    if (props.readOnly || !validate())
+    {
+        return
+    }
+
+    saving.value = true
+    error.value = null
+
+    try
+    {
+        const payload = {
+            title: form.value.title.trim(),
+            slug: slugify(form.value.slug),
+            service_category_id: form.value.service_category_id || null,
+            tag: form.value.tag.trim() || null,
+            icon: form.value.icon,
+            is_active: !!form.value.is_active,
+            is_in_demand: !!form.value.is_in_demand,
+            sort_order: Number(form.value.sort_order),
+            short_description: form.value.short_description.trim() || null,
+            description: form.value.description || null,
+        }
+
+        const response = isEdit.value
+            ? await axios.patch(
+                Routes.service.update(props.serviceId),
+                payload
+            )
+            : await axios.post(
+                Routes.service.store,
+                payload
+            )
+
+        const id =
+            response.data?.data?.service?.id ??
+            response.data?.data?.id ??
+            props.serviceId
+
+        $toast.success(
+            isEdit.value
+                ? 'اطلاعات خدمت با موفقیت ویرایش شد.'
+                : 'خدمت با موفقیت ثبت شد.'
+        )
+
+        emit('saved', {
+            id,
+            title: payload.title,
+        })
+    } catch (err)
+    {
+        console.error('خطا در ذخیره خدمت:', err)
+
+        const errors = err?.response?.data?.errors
+        const firstError = errors
+            ? Object.values(errors)[0]?.[0]
+            : null
+
+        error.value =
+            firstError ??
+            err?.response?.data?.message ??
+            'ذخیره خدمت انجام نشد.'
+    } finally
+    {
+        saving.value = false
+    }
+}
+
+onMounted(getData)
+</script>
+
+<template>
+    <div>
+        <!-- Loading -->
+        <div
+            v-if="loading"
+            class="flex min-h-[400px] items-center justify-center"
+        >
+            <i class="fa-solid fa-spinner fa-spin ml-2 text-xl text-teal-600"></i>
+            <span class="text-sm text-slate-500">در حال بارگذاری...</span>
+        </div>
+
+        <div v-else class="mx-auto max-w-4xl space-y-5">
+            <!-- Error -->
+            <div
+                v-if="error"
+                class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600"
+            >
+                {{ error }}
+            </div>
+
+            <!-- is_active header -->
+            <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <p class="text-sm text-slate-500">
+                    اطلاعات پایه، نمایش در سایت و تنظیمات خدمت
+                </p>
+
+                <span
+                    class="shrink-0 rounded-lg px-3 py-1 text-xs font-bold"
+                    :class="statusBadge.class"
+                >
+                    {{ statusBadge.label }}
+                </span>
+            </div>
+
+            <!-- Basic info -->
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h3 class="mb-5 font-bold text-slate-800">اطلاعات پایه</h3>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label class="mb-2 block text-sm font-medium text-slate-700">
+                            عنوان خدمت
+                        </label>
+                        <input
+                            v-model="form.title"
+                            type="text"
+                            placeholder="عنوان خدمت را وارد کنید"
+                            :disabled="readOnly"
+                            :class="inputClass"
+                        />
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">
+                            نامک (Slug)
+                        </label>
+                        <input
+                            v-model="form.slug"
+                            type="text"
+                            dir="ltr"
+                            placeholder="water-piping"
+                            :disabled="readOnly"
+                            :class="inputClass"
+                        />
+                        <p class="mt-1.5 text-[11px] text-slate-400" dir="ltr">
+                            {{ slugPreview }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">
+                            وضعیت انتشار
+                        </label>
+
+                        <div class="flex items-center gap-6 rounded-xl border border-slate-300 bg-white px-4 py-3">
+                            <label
+                                v-for="option in statusOptions"
+                                :key="option.value"
+                                class="flex items-center gap-2 text-sm text-slate-700"
+                                :class="readOnly ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+                            >
+                                <input
+                                    v-model="form.is_active"
+                                    type="radio"
+                                    name="service-is_active"
+                                    :value="option.value"
+                                    :disabled="readOnly"
+                                    class="h-4 w-4 accent-teal-600"
+                                />
+                                {{ option.label }}
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">
+                            دسته‌بندی
+                        </label>
+                        <AppSelect
+                            v-model="form.service_category_id"
+                            field="service_category_id"
+                            placeholder="انتخاب دسته‌بندی"
+                            search-placeholder="جستجوی دسته‌بندی..."
+                            :options="categories"
+                            value-key="id"
+                            :option-label="p => p.title"
+                            :search-keys="['title']"
+                            :disabled="readOnly"
+                        />
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">
+                            برچسب
+                        </label>
+                        <input
+                            v-model="form.tag"
+                            type="text"
+                            placeholder="مثلاً: خدمت تخصصی"
+                            :disabled="readOnly"
+                            :class="inputClass"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Display settings -->
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h3 class="mb-5 font-bold text-slate-800">تنظیمات نمایش</h3>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">
+                            آیکون
+                        </label>
+                        <select
+                            v-model="form.icon"
+                            :disabled="readOnly"
+                            :class="inputClass"
+                        >
+                            <option
+                                v-for="option in iconOptions"
+                                :key="option.value"
+                                :value="option.value"
+                            >
+                                {{ option.label }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">
+                            ترتیب نمایش
+                        </label>
+                        <input
+                            v-model.number="form.sort_order"
+                            type="number"
+                            min="0"
+                            dir="ltr"
+                            :disabled="readOnly"
+                            :class="inputClass"
+                        />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label
+                            class="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/50 px-4 py-3 text-sm text-slate-700"
+                            :class="readOnly ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+                        >
+                            <input
+                                v-model="form.is_in_demand"
+                                type="checkbox"
+                                :disabled="readOnly"
+                                class="h-4 w-4 accent-amber-500"
+                            />
+                            <span>
+                                <strong class="block font-bold text-slate-800">خدمت پرتقاضا</strong>
+                                <span class="text-xs text-slate-500">
+                                    در بخش «خدمات پرتقاضا» صفحه اصلی نمایش داده می‌شود.
+                                </span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h3 class="mb-5 font-bold text-slate-800">توضیحات</h3>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">
+                            توضیح کوتاه
+                        </label>
+                        <textarea
+                            v-model="form.short_description"
+                            rows="2"
+                            placeholder="توضیح کوتاه برای نمایش در کارت خدمت..."
+                            :disabled="readOnly"
+                            :class="inputClass"
+                        ></textarea>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">
+                            توضیحات کامل
+                        </label>
+                        <textarea
+                            v-model="form.description"
+                            rows="5"
+                            placeholder="توضیحات کامل خدمت..."
+                            :disabled="readOnly"
+                            :class="inputClass"
+                        ></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="sticky bottom-0 z-40 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
+                <div class="flex gap-3">
+                    <template v-if="!readOnly">
+                        <button
+                            type="button"
+                            :disabled="saving"
+                            class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                            @click="emit('close')"
+                        >
+                            انصراف
+                        </button>
+
+                        <button
+                            type="button"
+                            :disabled="!canSave"
+                            class="flex-1 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            @click="saveService"
+                        >
+                            <i
+                                v-if="saving"
+                                class="fa-solid fa-spinner fa-spin ml-2"
+                            ></i>
+
+                            {{
+                                saving
+                                    ? 'در حال ذخیره...'
+                                    : isEdit
+                                        ? 'ذخیره تغییرات'
+                                        : 'ثبت خدمت'
+                            }}
+                        </button>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>

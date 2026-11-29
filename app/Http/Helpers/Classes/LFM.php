@@ -25,6 +25,10 @@ class LFM
         {
             case 'product_img':
                 return '/products/';
+            case 'service_img':
+                return '/services/';
+            case 'service_category_img':
+                return '/service_categories/';
             case 'article_img':
                 return '/article/';
             default:

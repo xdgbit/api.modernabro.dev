@@ -66,42 +66,47 @@ const closeMenus = () =>
 /* ----------------------------------------------------------
    آیتم‌های اصلی (همیشه داخل نوار نمایش داده می‌شوند)
 ---------------------------------------------------------- */
+
 const mainItems = [
-    {title: 'داشبورد', path: '/dashboard', icon: LayoutDashboard},
-    {title: 'سفارش‌ها', path: '/orders', icon: ShoppingCart, badgeKey: 'orders'},
-    {title: 'محصولات', path: '/products', icon: Package},
-    {title: 'دسته‌بندی‌ها', path: '/product/categories', icon: Layers},
-    {title: 'موجودی انبار', path: '/inventory', icon: Boxes},
-    {title: 'مشتریان', path: '/customers', icon: Users},
-    {title: 'نظرات محصولات', path: '/product/reviews', icon: Star},
-    {title: 'پیام‌های تماس با ما', path: '/contact-messages', icon: MessageSquareText},
-    {title: 'کارشناسان', path: '/experts', icon: Headset, superAdminOnly: true},
+    { title: 'داشبورد', path: '/dashboard', icon: LayoutDashboard },
+    { title: 'مشتریان', path: '/customers', icon: Users },
+    { title: 'خدمات', path: '/services', icon: Package },
+    { title: 'دسته‌بندی خدمات', path: '/service/categories', icon: Layers },
+    { title: 'پیام‌های تماس با ما', path: '/contact-messages', icon: MessageSquareText },
+    { title: 'کارشناسان', path: '/experts', icon: Headset, superAdminOnly: true },
 ]
 
-/* ----------------------------------------------------------
-   منوهای کشویی
-   برای اضافه کردن آیتم جدید به هر گروه، فقط یک خط به children اضافه کنید.
-   برای ساخت منوی کشویی جدید، یک گروه جدید به این آرایه اضافه کنید.
----------------------------------------------------------- */
 const dropdownMenus = [
     {
-        key: 'marketing',
-        title: 'بازاریابی و فروش',
-        icon: Percent,
+        key: 'store',
+        title: 'مدیریت فروشگاه',
+        icon: ShoppingCart,
         children: [
-            {title: 'کدهای تخفیف', path: '/discount-codes', icon: Ticket},
-            {title: 'مقالات', path: '/articles', icon: FileText},
+            { title: 'سفارش‌ها', path: '/orders', icon: ShoppingCart, badgeKey: 'orders' },
+            { title: 'محصولات', path: '/products', icon: Package },
+            { title: 'دسته‌بندی محصولات', path: '/product/categories', icon: Layers },
+            { title: 'موجودی انبار', path: '/inventory', icon: Boxes },
+            { title: 'نظرات محصولات', path: '/product/reviews', icon: Star },
         ],
     },
     {
-        key: 'management',
-        title: 'مدیریت فروشگاه',
-        icon: LayoutGrid,
+        key: 'marketing',
+        title: 'مدیریت محتوا و بازاریابی',
+        icon: Percent,
         children: [
-            {title: 'برندها', path: '/brands', icon: Tags},
-            {title: 'روش‌های ارسال', path: '/shipping-methods', icon: Truck},
-            {title: 'روش‌های پرداخت', path: '/payment-methods', icon: Wallet},
-            {title: 'تنظیمات', path: '/settings', icon: Settings},
+            { title: 'کدهای تخفیف', path: '/discount-codes', icon: Ticket },
+            { title: 'مقالات', path: '/articles', icon: FileText },
+        ],
+    },
+    {
+        key: 'settings',
+        title: 'تنظیمات و پیکربندی',
+        icon: Settings,
+        children: [
+            { title: 'برندها', path: '/brands', icon: Tags },
+            { title: 'روش‌های ارسال', path: '/shipping-methods', icon: Truck },
+            { title: 'روش‌های پرداخت', path: '/payment-methods', icon: Wallet },
+            { title: 'تنظیمات', path: '/settings', icon: Settings },
             {
                 title: 'نقش‌ها و دسترسی‌ها',
                 path: '/roles-permissions',
@@ -111,6 +116,7 @@ const dropdownMenus = [
         ],
     },
 ]
+
 
 // فیلتر آیتم‌های مخصوص سوپر ادمین و حذف منوهایی که خالی شده‌اند
 const visibleMainItems = computed(() =>

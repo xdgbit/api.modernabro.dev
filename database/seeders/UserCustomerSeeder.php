@@ -2,50 +2,43 @@
 
 namespace Database\Seeders;
 
-use App\Models\User\UserCustomer;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class UserCustomerSeeder extends Seeder
 {
     public function run(): void
     {
-        UserCustomer::query()->create([
-            'first_name' => 'علی',
-            'last_name' => 'رضایی',
-            'mobile_number' => '09338251881',
-            'password' => '09338251884',
-        ]);
+        $customers = [
+            [
+                'first_name'    => 'Ali',
+                'last_name'     => 'Ahmadi',
+                'mobile_number' => '09120000001',
+                'email'         => 'ali@example.com',
+            ],
+            [
+                'first_name'    => 'Reza',
+                'last_name'     => 'Mohammadi',
+                'mobile_number' => '09120000002',
+                'email'         => 'reza@example.com',
+            ],
+        ];
 
-        UserCustomer::query()->create([
-            'first_name' => 'محمد',
-            'last_name' => 'احمدی',
-            'mobile_number' => '09338251883',
-            'password' => '09338251884',
-
-        ]);
-
-        UserCustomer::query()->create([
-            'first_name' => 'سارا',
-            'last_name' => 'کریمی',
-            'mobile_number' => '093384251882',
-            'password' => '09338251884',
-
-        ]);
-
-        UserCustomer::query()->create([
-            'first_name' => 'مریم',
-            'last_name' => 'محمدی',
-            'mobile_number' => '0935825181',
-            'password' => '09338251884',
-
-        ]);
-
-        UserCustomer::query()->create([
-            'first_name' => 'رضا',
-            'last_name' => 'حسینی',
-            'mobile_number' => '093382141884',
-            'password' => '09338251884',
-
-        ]);
+        foreach ($customers as $customer)
+        {
+            DB::table('user_customers')->updateOrInsert(
+                ['email' => $customer['email']],
+                [
+                    'first_name'    => $customer['first_name'],
+                    'last_name'     => $customer['last_name'],
+                    'mobile_number' => $customer['mobile_number'],
+                    'password'      => Hash::make('Test1405@#'),
+                    'is_active'     => 1,
+                    'created_at'    => now(),
+                    'updated_at'    => now(),
+                ]
+            );
+        }
     }
 }

@@ -16,6 +16,20 @@ class TestController extends Controller
 {
     public function common(Request $request)
     {
+       $r = \App\Models\Order\Order::select('id', 'code', 'user_customer_id')->get();
+        dd('sadsa',$r);
+        $otp = '1234567';
+        $mobile = '09338251884';
+        $job = new SendUltraFastSMS(
+            ['VerifyCode' => $otp],
+            '42296',
+            $mobile,
+            'verify_mobile'
+        );
+
+        dispatch_sync($job);
+        dd('cccccccccccccc');
+
         //product_categories
         $permissions = [
             'reservations.view',
@@ -27,9 +41,10 @@ class TestController extends Controller
             'reservations.release_unit',
         ];
 
-        foreach ($permissions as $permission) {
+        foreach ($permissions as $permission)
+        {
             Permission::firstOrCreate([
-                'name' => $permission,
+                'name'       => $permission,
                 'guard_name' => 'user_expert',
             ]);
         }

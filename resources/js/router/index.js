@@ -44,6 +44,16 @@ const router = createRouter({
                     component: () => import('@/components/special/master/product/categories/Main.vue'),
                 },
                 {
+                    path: 'services',
+                    name: 'admin.services',
+                    component: () => import('@/components/special/master/service/Main.vue'),
+                },
+                {
+                    path: 'service/categories',
+                    name: 'admin.service.categories',
+                    component: () => import('@/components/special/master/service/categories/Main.vue'),
+                },
+                {
                     path: 'inventory',
                     name: 'admin.inventory',
                     component: () => import('@/components/special/master/inventory/Main.vue'),

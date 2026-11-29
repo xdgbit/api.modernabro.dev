@@ -1,32 +1,83 @@
 <?php
 
-use App\Http\Controllers\Api\ProductController;
-use App\Http\Controllers\Api\OrderController;
-use App\Http\Controllers\Api\Customer\AuthController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
-
-Route::post('/v1/orders', [OrderController::class, 'store'])
-    ->middleware('throttle:10,1');
-
-Route::get('/v1/products', [ProductController::class, 'index']);
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\SettingController;
+use App\Http\Controllers\Api\Customer\AddressController;
+use App\Http\Controllers\Api\Customer\AuthController;
+use App\Http\Controllers\Api\Customer\OrderController as CustomerOrderController;
 
-Route::get('/v1/categories', [CategoryController::class, 'index']);
-Route::get('/v1/categories/{category:slug}', [CategoryController::class, 'show']);
+Route::prefix('v1')->group(function () {
 
-// Customer Authentication
-Route::prefix('v1/customer/auth')->group(function () {
-    Route::post('/send-otp', [AuthController::class, 'sendOtp']);
-    Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
-    Route::post('/login-password', [AuthController::class, 'loginPassword']);
-
-    Route::middleware('auth:sanctum')->group(function () {
-        Route::post('/logout', [AuthController::class, 'logout']);
-        Route::get('/me', [AuthController::class, 'me']);
+    // Products
+    Route::prefix('product')->group(function () {
+        Route::get('/list', [ProductController::class, 'index']);
+        Route::get('/show/{slug}', [ProductController::class, 'show']);
     });
+    Route::prefix('service')->group(function () {
+        Route::get('/list', [ProductController::class, 'index']);
+        Route::prefix('categories')->group(function () {
+            Route::get('/', [CategoryController::class, 'index']);
+        });
+    });
+
+    // Categories
+    Route::prefix('categories')->group(function () {
+        Route::get('/', [CategoryController::class, 'index']);
+        Route::get('/{category:slug}', [CategoryController::class, 'show']);
+    });
+
+    // Settings (عمومی)
+    Route::prefix('settings')->group(function () {
+        Route::get('/public', [SettingController::class, 'public']);
+    });
+
+    // ثبت سفارش (بدون نیاز به لاگین، با محدودیت تعداد درخواست)
+    Route::post('/orders', [OrderController::class, 'store'])
+        ->middleware('throttle:10,1');
+
+    // Customer Authentication
+    Route::prefix('customer/auth')->group(function () {
+
+        // Guest
+        Route::post('/send-otp', [AuthController::class, 'sendOtp']);
+        Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
+        Route::post('/login-password', [AuthController::class, 'loginPassword']);
+
+        // Authenticated
+        Route::middleware('auth:sanctum')->group(function () {
+            Route::get('/me', [AuthController::class, 'me']);
+            Route::post('/logout', [AuthController::class, 'logout']);
+        });
+    });
+
+    // Customer Account (نیاز به توکن)
+    Route::prefix('customer')
+        ->middleware('auth:sanctum')
+        ->group(function () {
+
+            // Orders
+            Route::get('/orders', [CustomerOrderController::class, 'index']);
+            Route::get('/orders/{order}', [CustomerOrderController::class, 'show']);
+
+            // Addresses
+            Route::prefix('addresses')->group(function () {
+                Route::get('/', [AddressController::class, 'index']);
+                Route::post('/', [AddressController::class, 'store']);
+                Route::put('/{address}', [AddressController::class, 'update']);
+                Route::patch('/{address}/default', [AddressController::class, 'setDefault']);
+                Route::delete('/{address}', [AddressController::class, 'destroy']);
+            });
+        });
+
+    // Admin Settings (نیاز به توکن و دسترسی ادمین)
+    Route::prefix('admin/settings')
+        ->middleware(['auth:sanctum', 'admin'])
+        ->group(function () {
+            Route::get('/', [SettingController::class, 'adminShow']);
+            Route::post('/', [SettingController::class, 'adminUpdate']);
+        });
 });

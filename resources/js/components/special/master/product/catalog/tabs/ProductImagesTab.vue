@@ -216,7 +216,6 @@ onMounted(loadImages)
         >
             <AppUploadFile
                 v-model="form.images"
-                label="تصاویر محصول"
                 accept="image/jpeg,image/png,image/webp"
                 :max-size="2 * 1024 * 1024"
                 :max-files="10"
@@ -234,9 +233,11 @@ onMounted(loadImages)
                 {{ saving ? 'در حال آپلود...' : 'آپلود تصاویر' }}
             </button>
         </div>
-
         <!-- List -->
-        <div class="rounded-xl border border-slate-200 bg-white p-5">
+        <div
+            v-if="!showUpload"
+            class="rounded-xl border border-slate-200 bg-white p-5"
+        >
             <div
                 v-if="loading"
                 class="py-10 text-center text-sm text-slate-400"
@@ -268,8 +269,8 @@ onMounted(loadImages)
                                 :disabled="readOnly"
                                 class="flex flex-1 items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed"
                                 :class="image.is_cover
-                                    ? 'bg-green-100 text-green-700 ring-1 ring-green-200'
-                                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
+                            ? 'bg-green-100 text-green-700 ring-1 ring-green-200'
+                            : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
                                 @click="setCover(image)"
                             >
                                 <span>★</span>
@@ -317,12 +318,20 @@ onMounted(loadImages)
                 class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-10 text-center"
             >
                 <div class="text-3xl text-slate-300">🖼</div>
+
                 <p class="mt-3 text-sm font-medium text-slate-500">
                     هنوز تصویری برای این محصول ثبت نشده است.
                 </p>
-                <p v-if="!readOnly" class="mt-1 text-xs text-slate-400">
-                    ابتدا تصاویر را از بخش بالا آپلود کنید.
-                </p>
+
+                <button
+                    v-if="!readOnly"
+                    type="button"
+                    class="mt-4 inline-flex items-center gap-2 rounded-lg bg-teal-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-teal-700"
+                    @click="showUpload = true"
+                >
+                    <span class="text-lg leading-none">+</span>
+                    <span>افزودن تصویر</span>
+                </button>
             </div>
         </div>
     </div>

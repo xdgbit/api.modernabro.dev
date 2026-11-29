@@ -96,7 +96,7 @@ async function loadRoles()
 
     try
     {
-        const response = await axios.get(Routes.admin.expert.roles)
+        const response = await axios.get(Routes.expert.roles)
         if (response.data.success)
         {
             roles.value = response.data.data.roles ?? []
@@ -514,8 +514,6 @@ onMounted(async () =>
             <!-- ==================================================
                  نقش و دسترسی
             ================================================== -->
-
-            <!-- نقش و دسترسی (به‌زودی) -->
 
             <div class="relative rounded-2xl border border-slate-200 bg-white p-5">
                 <div class="mb-5 flex items-center justify-between">

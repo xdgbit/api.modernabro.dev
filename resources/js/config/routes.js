@@ -16,6 +16,7 @@ export default {
     inventory: {
         datatable: '/admin/settings/datatable',
     },
+
     product: {
         stats: '/admin/product/stats',
         store: '/admin/product/store',
@@ -51,6 +52,36 @@ export default {
             datatable: '/admin/product/categories/datatable',
             update: (id) => `/admin/product/categories/update/${id}`,
             destroy: (id) => `/admin/product/categories/destroy/${id}`,
+        },
+    },
+    service: {
+        stats: '/admin/service/stats',
+        store: '/admin/service/store',
+        jspanel: '/admin/service/jspanel',
+        options: '/admin/service/options',
+        get_data: '/admin/service/get_data',
+        datatable: '/admin/service/datatable',
+        stock: (id) => `/admin/service/stock/${id}`,
+        update: (id) => `/admin/service/update/${id}`,
+        destroy: (id) => `/admin/service/destroy/${id}`,
+        images: {
+            list: (id) => `/admin/service/images/list/${id}`,
+            order: (id) => `/admin/service/images/order/${id}`,
+            upload: (id) => `/admin/service/images/upload/${id}`,
+            cover: (serviceId, imageId) => `/admin/service/images/cover/${serviceId}/${imageId}`,
+            delete: (serviceId, imageId) => `/admin/service/images/delete/${serviceId}/${imageId}`,
+        },
+        seo: {
+            show: (id) => `/admin/service/seo/show/${id}`,
+            update: (id) => `/admin/service/seo/update/${id}`,
+        },
+        categories: {
+            stats: '/admin/service/categories/stats',
+            jspanel: '/admin/service/categories/jspanel',
+            get_data: '/admin/service/categories/get_data',
+            datatable: '/admin/service/categories/datatable',
+            update: (id) => `/admin/service/categories/update/${id}`,
+            destroy: (id) => `/admin/service/categories/destroy/${id}`,
         },
     },
     orders: {
