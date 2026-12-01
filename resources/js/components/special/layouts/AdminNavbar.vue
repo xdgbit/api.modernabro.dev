@@ -22,6 +22,8 @@ import {
     Layers,
     Percent,
     CircleHelp,
+    ClipboardList,
+    MessageSquareHeart,
 } from 'lucide-vue-next'
 import {subscribeExpertBadgeUpdates} from '@/services/pushEvent'
 
@@ -70,15 +72,17 @@ const closeMenus = () =>
 
 const mainItems = [
     { title: 'داشبورد', path: '/dashboard', icon: LayoutDashboard },
-    { title: 'مشتریان', path: '/customers', icon: Users },
     { title: 'خدمات', path: '/services', icon: Package },
+    { title: 'دسته‌بندی خدمات', path: '/service/categories', icon: Layers },
+    { title: 'درخواست‌های خدمات', path: '/service/requests', icon: ClipboardList},
+    { title: 'انتقادات و پیشنهادات', path: '/feedback', icon: MessageSquareHeart },
+    { title: 'پیام‌های تماس با ما', path: '/contact-messages', icon: MessageSquareText },
     {
         title: 'سؤالات متداول',
         path: '/faq',
         icon: CircleHelp,
     },
-    { title: 'دسته‌بندی خدمات', path: '/service/categories', icon: Layers },
-    { title: 'پیام‌های تماس با ما', path: '/contact-messages', icon: MessageSquareText },
+    { title: 'مشتریان', path: '/customers', icon: Users },
     { title: 'کارشناسان', path: '/experts', icon: Headset, superAdminOnly: true },
 ]
 

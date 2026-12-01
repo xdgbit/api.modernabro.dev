@@ -83,6 +83,13 @@ export default {
             update: (id) => `/admin/service/categories/update/${id}`,
             destroy: (id) => `/admin/service/categories/destroy/${id}`,
         },
+        requests: {
+            stats: '/admin/service/requests/stats',
+            datatable: '/admin/service/requests/datatable',
+            show: (id) => `/admin/service/requests/show/${id}`,
+            update: (id) => `/admin/service/requests/update/${id}`,
+            destroy: (id) => `/admin/service/requests/destroy/${id}`,
+        },
     },
     orders: {
         stats: '/admin/orders/stats',
@@ -112,8 +119,16 @@ export default {
         store: '/admin/faq/store',
         jspanel: '/admin/faq/jspanel',
         datatable: '/admin/faq/datatable',
-        update: (faqId) => `/admin/faq/update/${faqId}`,
-        destroy: (faqId) => `/admin/faq/destroy/${faqId}`,
+        update: (id) => `/admin/faq/update/${id}`,
+        destroy: (id) => `/admin/faq/destroy/${id}`,
+    },
+    feedbacks: {
+        stats: '/admin/feedback/stats',
+        jspanel: '/admin/feedback/jspanel',
+        datatable: '/admin/feedback/datatable',
+        update: (id) => `/admin/feedback/update/${id}`,
+        status: (id) => `/admin/feedback/status/${id}`,
+        destroy: (id) => `/admin/feedback/destroy/${id}`,
     },
     expert: {
         roles: '/admin/expert/roles',

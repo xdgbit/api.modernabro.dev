@@ -28,7 +28,7 @@ const saving = ref(false)
 const error = ref(null)
 
 const categories = ref([])
-
+const smsTemplate = ref({ preview: '', variables: [] })
 const form = ref({
     title: '',
     slug: '',
@@ -40,6 +40,7 @@ const form = ref({
     sort_order: 0,
     short_description: '',
     description: '',
+    sms_notify_enabled: false,
 })
 
 const canSave = computed(() =>
@@ -127,8 +128,9 @@ async function getData()
             sort_order: Number(service.sort_order ?? 0),
             short_description: service.short_description ?? '',
             description: service.description ?? '',
+            sms_notify_enabled: !!service.sms_notify_enabled,
         }
-
+        smsTemplate.value = data.sms_template ?? smsTemplate.value
         emit('loaded', {
             id: service.id,
             title: service.title ?? '',
@@ -201,6 +203,7 @@ async function saveService()
             sort_order: Number(form.value.sort_order),
             short_description: form.value.short_description.trim() || null,
             description: form.value.description || null,
+            sms_notify_enabled: !!form.value.sms_notify_enabled,
         }
 
         const response = isEdit.value
@@ -429,7 +432,56 @@ onMounted(getData)
                     </div>
                 </div>
             </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h3 class="mb-5 font-bold text-slate-800">اطلاع‌رسانی پیامکی</h3>
 
+                <label
+                    class="flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/50 px-4 py-3 text-sm text-slate-700"
+                    :class="readOnly ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+                >
+        <span>
+            <strong class="block font-bold text-slate-800">اطلاع‌رسانی درخواست از طریق پیامک</strong>
+            <span class="text-xs text-slate-500">
+                با فعال بودن این گزینه، با هر درخواست جدید این خدمت، پیامک به شماره تماس خدمت ارسال می‌شود.
+            </span>
+        </span>
+
+                    <input
+                        v-model="form.sms_notify_enabled"
+                        type="checkbox"
+                        :disabled="readOnly"
+                        class="h-5 w-5 accent-sky-600"
+                    />
+                </label>
+
+                <div class="mt-4">
+                    <label class="mb-2 block text-sm font-medium text-slate-700">
+                        قالب پیامک (تعریف‌شده در سرویس پیامکی)
+                    </label>
+
+                    <div
+                        dir="rtl"
+                        class="whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-700"
+                    >
+                        {{ smsTemplate.preview || 'قالبی تعریف نشده است.' }}
+                    </div>
+
+                    <div class="mt-2 flex flex-wrap gap-2">
+            <span
+                v-for="variable in smsTemplate.variables"
+                :key="variable"
+                class="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-500"
+                dir="ltr"
+            >
+                {{ variable }}
+            </span>
+                    </div>
+
+                    <p class="mt-2 text-[11px] text-slate-400">
+                        این قالب فقط نمایش داده می‌شود و از پنل سرویس پیامکی قابل ویرایش است.
+                    </p>
+                </div>
+            </div>
             <!-- Description -->
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h3 class="mb-5 font-bold text-slate-800">توضیحات</h3>

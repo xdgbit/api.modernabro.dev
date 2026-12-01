@@ -158,8 +158,12 @@ class ServiceController extends Controller
         }
 
         return ApiResponse::success([
-            'categories' => $categories,
-            'service'    => $service,
+            'categories'   => $categories,
+            'service'      => $service,
+            'sms_template' => [
+                'preview'   => config('sms_panels.sms_ir.templates.service_request_notify.preview'),
+                'variables' => ['{service}', '{name}', '{phone}'],
+            ],
         ]);
     }
 
@@ -168,6 +172,19 @@ class ServiceController extends Controller
         $validated = $this->validateService($request);
 
         $service = Service::create($validated);
+        if ($service->sms_notify_enabled && $service->phone)
+        {
+            //todo
+//         SmsService::sendPatternTemplate(
+//                mobile: $service->phone,
+//                patternId: config('sms.templates.service_request_notify.pattern_id'),
+//                values: [
+//                    'service' => $service->title,
+//                    'name'    => $data['name'],
+//                    'phone'   => $data['phone'],
+//                ],
+//            );
+        }
 
         return ApiResponse::success($service->fresh(['category']));
     }
@@ -207,6 +224,7 @@ class ServiceController extends Controller
             'sort_order'          => ['required', 'integer', 'min:0'],
             'short_description'   => ['nullable', 'string', 'max:500'],
             'description'         => ['nullable', 'string'],
+            'sms_notify_enabled'  => ['boolean'],
         ]);
     }
 

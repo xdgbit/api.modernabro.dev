@@ -12,16 +12,10 @@ class UserCustomerSeeder extends Seeder
     {
         $customers = [
             [
-                'first_name'    => 'Ali',
-                'last_name'     => 'Ahmadi',
+                'first_name'    => 'شخص',
+                'last_name'     => 'آزمایشی',
                 'mobile_number' => '09120000001',
                 'email'         => 'ali@example.com',
-            ],
-            [
-                'first_name'    => 'Reza',
-                'last_name'     => 'Mohammadi',
-                'mobile_number' => '09120000002',
-                'email'         => 'reza@example.com',
             ],
         ];
 

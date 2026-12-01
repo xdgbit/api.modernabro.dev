@@ -10,7 +10,8 @@ class Authenticate extends Middleware
     protected function redirectTo(Request $request): ?string
     {
         // درخواست‌های API هیچ‌وقت هدایت نمی‌شوند؛ پاسخ JSON ۴۰۱ برمی‌گردد
-        if ($request->expectsJson() || $request->is('api/*')) {
+        if ($request->expectsJson() || $request->is('api/*'))
+        {
             return null;
         }
 

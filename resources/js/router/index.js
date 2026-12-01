@@ -29,9 +29,19 @@ const router = createRouter({
                     component: () => import('@/components/special/master/dashboard/Dashboard.vue'),
                 },
                 {
+                    path: 'analytics',
+                    name: 'admin.analytics',
+                    component: () => import('@/components/special/master/analytics/Main.vue'),
+                },
+                {
                     path: 'faq',
                     name: 'admin.faq',
                     component: () => import('@/components/special/master/faq/Main.vue'),
+                },
+                {
+                    path: 'feedback',
+                    name: 'admin.feedback',
+                    component: () => import('@/components/special/master/feedback/Main.vue'),
                 },
                 {
                     path: 'products',
@@ -57,6 +67,11 @@ const router = createRouter({
                     path: 'service/categories',
                     name: 'admin.service.categories',
                     component: () => import('@/components/special/master/service/categories/Main.vue'),
+                },
+                {
+                    path: 'service/requests',
+                    name: 'admin.service.requests',
+                    component: () => import('@/components/special/master/service/requests/Main.vue'),
                 },
                 {
                     path: 'inventory',

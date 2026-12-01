@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\Public\CaptchaController;
+use App\Http\Controllers\Api\Public\FeedbackController;
 use App\Http\Controllers\Api\Public\ContactMessageController;
 use App\Http\Controllers\Api\Public\FaqController;
 use App\Http\Controllers\Api\Public\ServiceController;
+use App\Http\Controllers\Api\Public\ServiceRequestController;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Api\CategoryController;
@@ -14,32 +17,47 @@ use App\Http\Controllers\Api\Customer\AuthController;
 use App\Http\Controllers\Api\Customer\OrderController as CustomerOrderController;
 
 Route::prefix('v1')->group(function () {
-
+    Route::prefix('captcha')
+        ->middleware('throttle:30,1')
+        ->controller(CaptchaController::class)
+        ->group(function () {
+            Route::post('/generate', 'generate');
+            Route::post('/verify', 'verify');
+        });
     Route::get('/faq', [FaqController::class, 'index']);
 
     Route::group(['prefix' => 'contact'], function () {
         Route::post('/submit', [ContactMessageController::class, 'submit'])
             ->middleware('throttle:5,1');
     });
+    // Feedback (انتقادات و پیشنهادات)
+    Route::prefix('feedback')->group(function () {
+        Route::post('/submit', [FeedbackController::class, 'store'])
+            ->middleware('throttle:5,1');
+
+        Route::get('/public', [FeedbackController::class, 'publicList'])
+            ->middleware('throttle:60,1');
+    });
     // Products
     Route::prefix('product')->group(function () {
         Route::get('/list', [ProductController::class, 'index']);
         Route::get('/show/{slug}', [ProductController::class, 'show']);
-    });
-    Route::prefix('service')->group(function () {
-        Route::get('/list', [ProductController::class, 'index']);
-        Route::prefix('categories')->group(function () {
-            Route::get('/', [CategoryController::class, 'index']);
-        });
     });
 
     Route::prefix('services')
         ->middleware('throttle:60,1')
         ->group(function () {
             Route::get('/', [ServiceController::class, 'index'])->name('index');
-            Route::get('featured', [ServiceController::class, 'featured'])->name('featured');
-            Route::get('categories', [ServiceController::class, 'categories'])->name('categories');
-            Route::get('{slug}', [ServiceController::class, 'show'])->name('show');
+
+            // مسیرهای ثابت ابتدا
+            Route::get('/featured', [ServiceController::class, 'featured'])->name('featured');
+
+            Route::get('/categories', [ServiceController::class, 'categories'])->name('categories');
+
+            Route::post('/request', [ServiceRequestController::class, 'store'])->name('store');
+
+            // مسیر پارامتری در انتها
+            Route::get('/{slug}', [ServiceController::class, 'show'])->name('show');
         });
 
     // Categories

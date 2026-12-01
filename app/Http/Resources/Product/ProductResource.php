@@ -41,11 +41,16 @@ class ProductResource extends JsonResource
             'short_description'   => $this->description,
             'long_description'    => $this->description,
 
+            // SEO
+            'meta_title'       => $this->meta_title,
+            'meta_description' => $this->meta_description,
+
             'attributes'     => $this->whenLoaded('attributes', fn() => $this->attributes->map(fn($a) => [
                 'title' => $a->title,
                 'value' => $a->value,
             ])->values()
             ),
+
             // Relations (کلید)
             'brand_id'       => $this->brand_id,
             'brand_slug'     => $this->whenLoaded('brand', fn() => $this->brand?->slug),

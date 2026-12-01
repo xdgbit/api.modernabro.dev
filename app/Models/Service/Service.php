@@ -29,13 +29,15 @@ class Service extends Model
         'phone',
         'meta_title',
         'meta_description',
+        'sms_notify_enabled',
     ];
     protected $appends = ['cover_image'];
 
     protected $casts = [
-        'is_active'    => 'boolean',
-        'is_in_demand' => 'boolean',
-        'sort_order'   => 'integer',
+        'is_active'          => 'boolean',
+        'is_in_demand'       => 'boolean',
+        'sort_order'         => 'integer',
+        'sms_notify_enabled' => 'boolean',
     ];
 
     public function category(): BelongsTo
@@ -53,6 +55,7 @@ class Service extends Model
         $file = $this->images()
             ->where('is_cover', true)
             ->first();
+
         return $file ? LFM::downloadLink($file->file_id, '404.jpg') : null;
     }
 }

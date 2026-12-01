@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\FeedbackController;
+use App\Http\Controllers\Admin\Service\ServiceRequestController;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Admin\OrderController;
@@ -70,12 +72,19 @@ Route::group(['prefix' => 'service'], function () {
         Route::patch('/update/{serviceCategory}', [ServiceCategoryController::class, 'update']);
         Route::delete('/destroy/{serviceCategory}', [ServiceCategoryController::class, 'destroy']);
     });
-    Route::group(['prefix' => 'reviews'], function () {
+    Route::group(['prefix' => 'requests'], function () {
+        Route::get('/stats', [ServiceRequestController::class, 'stats']);
+        Route::get('/datatable', [ServiceRequestController::class, 'datatable']);
+        Route::get('/show/{serviceRequest}', [ServiceRequestController::class, 'show']);
+        Route::patch('/update/{serviceRequest}', [ServiceRequestController::class, 'update']);
+        Route::delete('/destroy/{serviceRequest}', [ServiceRequestController::class, 'destroy']);
+    });
+   /* Route::group(['prefix' => 'reviews'], function () {
         Route::get('/stats', [ReviewController::class, 'stats']);
         Route::post('/reject/{id}', [ReviewController::class, 'reject']);
         Route::get('/datatable/', [ReviewController::class, 'datatable']);
         Route::post('/approve/{id}', [ReviewController::class, 'approve']);
-    });
+    });*/
 });
 Route::group(['prefix' => 'faq'], function () {
     Route::post('/store', [FaqController::class, 'store']);
@@ -83,6 +92,14 @@ Route::group(['prefix' => 'faq'], function () {
     Route::get('/datatable/', [FaqController::class, 'datatable']);
     Route::patch('/update/{faq}', [FaqController::class, 'update']);
     Route::delete('/destroy/{faq}', [FaqController::class, 'destroy']);
+});
+Route::group(['prefix' => 'feedback'], function () {
+    Route::get('/stats', [FeedbackController::class, 'stats']);
+    Route::post('/jspanel/', [FeedbackController::class, 'jspanel']);
+    Route::get('/datatable/', [FeedbackController::class, 'datatable']);
+    Route::patch('/update/{feedback}', [FeedbackController::class, 'update']);
+    Route::patch('/status/{feedback}', [FeedbackController::class, 'status']);
+    Route::delete('/destroy/{feedback}', [FeedbackController::class, 'destroy']);
 });
 Route::group(['prefix' => 'product'], function () {
     Route::get('/stats', [ProductController::class, 'stats']);
