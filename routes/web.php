@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DeveloperController;
 
-Route::view('/', 'index');
+Route::view('/', 'index')->name('home.index');
 
 Route::namespace('Auth')
     ->group(base_path('routes/helpers/web/web_auth.php'));

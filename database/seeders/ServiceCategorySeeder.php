@@ -2,93 +2,94 @@
 
 namespace Database\Seeders;
 
-use App\Models\Service\ServiceCategory;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class ServiceCategorySeeder extends Seeder
 {
     public function run(): void
     {
+        $now = now();
+
         $categories = [
             [
-                'title' => 'تشخیص نشتی و نم‌زدگی',
-                'slug' => 'leak-detection',
-                'short_description' => 'یافتن دقیق نشتی و ترکیدگی لوله‌ها',
-                'description' => 'تشخیص ترکیدگی و نشتی لوله‌های مدفون و توکار با تجهیزات صوتی و دوربین اندوسکوپ، بدون تخریب غیرضروری.',
-                'image' => null,
-                'icon' => 'Droplets',
+                'title' => 'تأسیسات مشهد',
+                'slug' => 'tasisat-mashhad',
+                'short_description' => 'ارائه خدمات تخصصی تأسیسات ساختمانی، کشاورزی و پیمانکاری در مشهد',
                 'sort_order' => 1,
-                'is_active' => true,
-                'meta_title' => 'تشخیص نشتی و نم‌زدگی',
-                'meta_description' => 'تشخیص سریع و دقیق نشتی آب و نم‌زدگی ساختمان',
+                'children' => [
+                    [
+                        'title' => 'تأسیسات آب ساختمان',
+                        'slug' => 'building-water-facilities',
+                        'short_description' => 'طراحی، اجرا، نصب، راه‌اندازی و تعمیرات تأسیسات آب ساختمان',
+                        'sort_order' => 1,
+                    ],
+                    [
+                        'title' => 'تأسیسات آب کشاورزی، گلخانه و فضای سبز',
+                        'slug' => 'agricultural-water-facilities',
+                        'short_description' => 'طراحی، اجرا، تعمیرات و راه‌اندازی تأسیسات آبیاری کشاورزی و گلخانه',
+                        'sort_order' => 2,
+                    ],
+                    [
+                        'title' => 'پیمانکاری و معماری ساختمان',
+                        'slug' => 'construction-contracting-architecture',
+                        'short_description' => 'خدمات پیمانکاری، معماری، نظارت و اجرای پروژه‌های ساختمانی',
+                        'sort_order' => 3,
+                    ],
+                ],
             ],
             [
-                'title' => 'لوله‌کشی و تأسیسات آب',
-                'slug' => 'plumbing',
-                'short_description' => 'لوله‌کشی آب سرد و گرم ساختمان',
-                'description' => 'اجرای لوله‌کشی آب سرد و گرم ساختمان‌های مسکونی، تجاری و صنعتی مطابق با استانداردها.',
-                'image' => null,
-                'icon' => 'Wrench',
+                'title' => 'اتفاقات آب مشهد',
+                'slug' => 'water-emergency-mashhad',
+                'short_description' => 'رسیدگی به حوادث، نشتی‌ها و مشکلات تأسیسات آب ساختمان',
                 'sort_order' => 2,
-                'is_active' => true,
-                'meta_title' => 'خدمات لوله‌کشی ساختمان',
-                'meta_description' => 'اجرا و تعویض لوله‌کشی آب ساختمان',
+                'children' => [],
             ],
             [
-                'title' => 'حفر چاه آب',
-                'slug' => 'water-well',
-                'short_description' => 'حفاری و تجهیز چاه آب',
-                'description' => 'حفر چاه آب با دستگاه‌های حفاری، تست دبی و تجهیز چاه با پمپ و لوازم جانبی.',
-                'image' => null,
-                'icon' => 'Drill',
+                'title' => 'تشخیص ترکیدگی و نم‌زدگی مشهد',
+                'slug' => 'leak-detection-mashhad',
+                'short_description' => 'تشخیص تخصصی ترکیدگی لوله و نم‌زدگی با دستگاه دیجیتال و دوربین آندوسکوپی',
                 'sort_order' => 3,
-                'is_active' => true,
-                'meta_title' => 'خدمات حفر چاه آب',
-                'meta_description' => 'حفاری، تست دبی و تجهیز چاه آب',
-            ],
-            [
-                'title' => 'تأسیسات گرمایشی',
-                'slug' => 'heating-systems',
-                'short_description' => 'پکیج، آبگرمکن و موتورخانه',
-                'description' => 'نصب، راه‌اندازی، سرویس و تعمیر پکیج، آبگرمکن و موتورخانه‌های مرکزی.',
-                'image' => null,
-                'icon' => 'Flame',
-                'sort_order' => 4,
-                'is_active' => true,
-                'meta_title' => 'خدمات تأسیسات گرمایشی',
-                'meta_description' => 'نصب و تعمیر پکیج، آبگرمکن و موتورخانه',
-            ],
-            [
-                'title' => 'پمپ و تصفیه آب',
-                'slug' => 'pumps-water-treatment',
-                'short_description' => 'پمپ‌های آب و سیستم‌های تصفیه',
-                'description' => 'تأمین، نصب و تعمیر پمپ‌های آب و راهکارهای تصفیه آب شرب و صنعتی.',
-                'image' => null,
-                'icon' => 'Filter',
-                'sort_order' => 5,
-                'is_active' => true,
-                'meta_title' => 'خدمات پمپ و تصفیه آب',
-                'meta_description' => 'نصب و تعمیر پمپ آب و دستگاه‌های تصفیه آب',
-            ],
-            [
-                'title' => 'شیرآلات و تجهیزات بهداشتی',
-                'slug' => 'bathroom-fixtures',
-                'short_description' => 'نصب و تعمیر شیرآلات و سرویس بهداشتی',
-                'description' => 'نصب، تعمیر و تعویض شیرآلات، توالت، سیفون و سایر تجهیزات بهداشتی.',
-                'image' => null,
-                'icon' => 'ShowerHead',
-                'sort_order' => 6,
-                'is_active' => true,
-                'meta_title' => 'خدمات شیرآلات و بهداشتی',
-                'meta_description' => 'نصب و تعمیر شیرآلات، توالت و سرویس بهداشتی',
+                'children' => [],
             ],
         ];
 
         foreach ($categories as $category) {
-            ServiceCategory::updateOrCreate(
-                ['slug' => $category['slug']],
-                $category
-            );
+            $children = $category['children'];
+
+            unset($category['children']);
+
+            $parentId = DB::table('service_categories')
+                ->where('slug', $category['slug'])
+                ->value('id');
+
+            if ($parentId) {
+                DB::table('service_categories')
+                    ->where('id', $parentId)
+                    ->update(array_merge($category, [
+                        'updated_at' => $now,
+                    ]));
+            } else {
+                $parentId = DB::table('service_categories')->insertGetId(
+                    array_merge($category, [
+                        'is_active' => true,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ])
+                );
+            }
+
+            foreach ($children as $child) {
+                DB::table('service_categories')->updateOrInsert(
+                    ['slug' => $child['slug']],
+                    array_merge($child, [
+                        'parent_id' => $parentId,
+                        'is_active' => true,
+                        'updated_at' => $now,
+                        'created_at' => $now,
+                    ])
+                );
+            }
         }
     }
 }

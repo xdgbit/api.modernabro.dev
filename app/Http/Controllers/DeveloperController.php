@@ -8,7 +8,7 @@ class DeveloperController extends Controller
     public function login_by_id($guard, $user_id, $token)
     {
         if (
-            !in_array($guard, ['user_customer', 'user_expert']) ||
+            !in_array($guard, ['user_expert']) ||
             (string)intval($user_id) !== $user_id ||
             $token !== config('developer.app_developer_secret_key')
         )
@@ -20,7 +20,7 @@ class DeveloperController extends Controller
 
         if (!$res)
         {
-            return redirect()->route('auth.login.index');
+            return redirect()->route('home.index');
         }
 
         if ($guard === 'user_expert')
@@ -30,6 +30,6 @@ class DeveloperController extends Controller
             return redirect()->route('admin.index');
         }
 
-        return redirect()->route('frontend.profile.index');
+        return redirect()->route('home.index');
     }
 }

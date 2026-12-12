@@ -13,6 +13,17 @@ export default {
         update: '/admin/settings/update',
         get_data: '/admin/settings/get_data',
     },
+    smsTemplates: {
+        save: '/admin/sms-templates/save',
+        store: '/admin/sms-templates/store',
+        getData: '/admin/sms-templates/get-data',
+        update: (id) => `/admin/sms-templates/update/${id}`,
+        destroy: (id) => `/admin/sms-templates/destroy/${id}`,
+    },
+    smsProviders: {
+        getData: '/admin/sms-providers/get-data',
+        save: '/admin/sms-providers/save',
+    },
     inventory: {
         datatable: '/admin/settings/datatable',
     },

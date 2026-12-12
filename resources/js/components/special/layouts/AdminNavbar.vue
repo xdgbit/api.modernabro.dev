@@ -24,6 +24,7 @@ import {
     CircleHelp,
     ClipboardList,
     MessageSquareHeart,
+    MessageSquare,
 } from 'lucide-vue-next'
 import {subscribeExpertBadgeUpdates} from '@/services/pushEvent'
 
@@ -122,6 +123,11 @@ const dropdownMenus = [
                 path: '/roles-permissions',
                 icon: ShieldCheck,
                 superAdminOnly: true,
+            },
+            {
+                title: 'مدیریت پنل‌های پیامکی',
+                path: '/sms-providers',
+                icon: MessageSquare,
             },
         ],
     },

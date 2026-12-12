@@ -516,38 +516,35 @@ onMounted(getData)
             </div>
 
             <!-- Footer -->
-            <div class="sticky bottom-0 z-40 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
+            <div v-if="!readOnly" class="sticky bottom-0 z-40 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
                 <div class="flex gap-3">
-                    <template v-if="!readOnly">
-                        <button
-                            type="button"
-                            :disabled="saving"
-                            class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
-                            @click="emit('close')"
-                        >
-                            انصراف
-                        </button>
+                    <button
+                        type="button"
+                        :disabled="saving"
+                        class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                        @click="emit('close')"
+                    >
+                        انصراف
+                    </button>
+                    <button
+                        type="button"
+                        :disabled="!canSave"
+                        class="flex-1 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        @click="saveService"
+                    >
+                        <i
+                            v-if="saving"
+                            class="fa-solid fa-spinner fa-spin ml-2"
+                        ></i>
 
-                        <button
-                            type="button"
-                            :disabled="!canSave"
-                            class="flex-1 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                            @click="saveService"
-                        >
-                            <i
-                                v-if="saving"
-                                class="fa-solid fa-spinner fa-spin ml-2"
-                            ></i>
-
-                            {{
-                                saving
-                                    ? 'در حال ذخیره...'
-                                    : isEdit
-                                        ? 'ذخیره تغییرات'
-                                        : 'ثبت خدمت'
-                            }}
-                        </button>
-                    </template>
+                        {{
+                            saving
+                                ? 'در حال ذخیره...'
+                                : isEdit
+                                    ? 'ذخیره تغییرات'
+                                    : 'ثبت خدمت'
+                        }}
+                    </button>
                 </div>
             </div>
         </div>

@@ -33,6 +33,9 @@ use App\Http\Controllers\Admin\Service\ServiceController;
 use App\Http\Controllers\Admin\User\Customer\AddressController;
 use App\Http\Controllers\Admin\User\Customer\CustomerController;
 
+use App\Http\Controllers\Admin\SmsProviderController;
+use App\Http\Controllers\Admin\SmsTemplateController;
+
 Route::post('/test', [TestController::class, 'list'])->name('admin.test.list');
 
 Route::group(['prefix' => 'dashboard'], function () {
@@ -46,6 +49,17 @@ Route::middleware(['auth:user_expert', 'permission:users.create'])
     ->get('/expert/test-permission', function () {
         return 'Permission Access Granted';
     });
+Route::group(['prefix' => 'sms-templates'], function () {
+    Route::post('/store', [SmsTemplateController::class, 'store']);
+    Route::get('/get-data', [SmsTemplateController::class, 'getData']);
+    Route::put('/update/{smsTemplate}', [SmsTemplateController::class, 'update']);
+    Route::delete('/destroy/{smsTemplate}', [SmsTemplateController::class, 'destroy']);
+});
+
+Route::group(['prefix' => 'sms-providers'], function () {
+    Route::post('/save', [SmsProviderController::class, 'save']);
+    Route::get('/get-data', [SmsProviderController::class, 'getData']);
+});
 Route::group(['prefix' => 'service'], function () {
     Route::get('/stats', [ServiceController::class, 'stats']);
     Route::post('/jspanel', [ServiceController::class, 'jspanel']);

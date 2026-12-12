@@ -135,6 +135,11 @@ const router = createRouter({
                     component: () => import('@/components/special/master/payment_methods/Main.vue'),
                 },
                 {
+                    path: 'sms-providers',
+                    name: 'admin.sms-providers',
+                    component: () => import('@/components/special/master/sms_providers/Main.vue'),
+                },
+                {
                     path: 'change-password',
                     name: 'admin.change-password',
                     component: () => import('@/components/special/master/account/ChangePassword.vue'),

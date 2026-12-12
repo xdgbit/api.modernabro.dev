@@ -19,6 +19,17 @@ class TestController extends Controller
 {
     public function common(Request $request)
     {
+        $job = new SendUltraFastSMS(
+            [
+                'ServiceName' => 'خدمات تست',
+                'Name'        => 'مجتبی علی پور',
+                'Mobile'      => '09338251884'
+            ],
+            '09338251884',
+            'request_confirmation_to_admin'
+        );
+        dispatch_sync($job);
+        dd('cccccccccccc');
         $UserExpert = UserExpert::query()->find(91);
 
         $UserExpert->password = Hash::make('Admin1404@#');

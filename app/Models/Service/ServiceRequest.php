@@ -23,16 +23,38 @@ class ServiceRequest extends Model
         self::STATUS_CANCELLED,
     ];
 
+    public const TYPE_GENERAL = 'general';
+    public const TYPE_LEAKAGE_DETECTION = 'leakage_detection';
+    public const TYPE_EMERGENCY = 'emergency';
+    public const TYPE_FREE_SERVICE = 'free_service';
+
+    public const TYPES = [
+        self::TYPE_GENERAL,
+        self::TYPE_LEAKAGE_DETECTION,
+        self::TYPE_EMERGENCY,
+        self::TYPE_FREE_SERVICE,
+    ];
+
     protected $fillable = [
         'service_id',
         'service_slug',
+        'request_type',
         'name',
         'phone',
+        'address',
         'message',
+        'scheduled_at',
         'status',
         'ip_address',
         'user_agent',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'scheduled_at' => 'datetime',
+        ];
+    }
 
     public function service(): BelongsTo
     {
@@ -42,5 +64,10 @@ class ServiceRequest extends Model
     public function scopePending(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_NEW);
+    }
+
+    public function scopeOfType(Builder $query, string $type): Builder
+    {
+        return $query->where('request_type', $type);
     }
 }

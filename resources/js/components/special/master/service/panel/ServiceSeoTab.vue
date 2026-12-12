@@ -236,10 +236,9 @@ onMounted(loadSeo)
             </div>
 
             <!-- Footer -->
-            <div class="sticky bottom-0 z-40 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
+            <div v-if="!readOnly" class="sticky bottom-0 z-40 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
                 <div class="flex justify-end">
                     <button
-                        v-if="!readOnly"
                         type="button"
                         :disabled="!canSave"
                         class="inline-flex h-11 min-w-40 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
