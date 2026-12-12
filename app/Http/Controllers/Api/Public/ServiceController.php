@@ -110,13 +110,13 @@ class ServiceController extends Controller
         $categories = ServiceCategory::query()
             ->where('show_on_homepage', true)
             ->with([
-                'children' => fn ($q) => $q
+                'children' => fn($q) => $q
                     ->orderBy('sort_order')
                     ->orderBy('title')
             ])
             ->withCount([
                 'services as published_services_count' =>
-                    fn ($q) => $this->applyPublished($q)
+                    fn($q) => $this->applyPublished($q)
             ])
             ->orderBy('homepage_sort_order')
             ->orderBy('sort_order')
@@ -124,26 +124,28 @@ class ServiceController extends Controller
             ->get()
             ->map(function (ServiceCategory $c) {
                 return [
-                    'id' => $c->id,
-                    'parent_id' => $c->parent_id,
-                    'title' => $c->title,
-                    'slug' => $c->slug,
-                    'description' => $c->description,
+                    'id'                => $c->id,
+                    'parent_id'         => $c->parent_id,
+                    'title'             => $c->title,
+                    'slug'              => $c->slug,
+                    'description'       => $c->description,
                     'short_description' => $c->short_description,
-                    'image_url' => $this->categoryImageUrl($c),
+                    'image_url'         => $this->categoryImageUrl($c),
 
                     'published_services_count' => $c->published_services_count,
 
-                    'show_on_homepage' => (bool) $c->show_on_homepage,
+                    'show_on_homepage'      => (bool)$c->show_on_homepage,
                     'homepage_display_type' => $c->homepage_display_type,
                     'homepage_display_size' => $c->homepage_display_size,
-                    'homepage_sort_order' => $c->homepage_sort_order,
-                    'request_type' => $c->request_type,
+                    'homepage_sort_order'   => $c->homepage_sort_order,
+                    'request_type'          => $c->request_type,
 
-                    'children' => $c->children->map(fn ($child) => [
-                        'id' => $child->id,
-                        'title' => $child->title,
-                        'slug' => $child->slug,
+                    'children' => $c->children->map(fn($child) => [
+                        'id'                => $child->id,
+                        'title'             => $child->title,
+                        'slug'              => $child->slug,
+                        'image_url'         => $child->image_url,
+                        'short_description' => $child->short_description,
                     ])->values(),
                 ];
             })
