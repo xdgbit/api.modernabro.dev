@@ -17,95 +17,117 @@ use Illuminate\Validation\ValidationException;
 
 class ServiceRequestController extends Controller
 {
+
     public function store(Request $request, CaptchaService $captcha): JsonResponse
     {
         // Honeypot
-        if ($request->filled('website')) {
+        if ($request->filled('website'))
+        {
             return response()->json(['message' => 'ok'], 201);
         }
 
-        // پشتیبانی از full_name در فرم فرانت‌اند
-        if (!$request->filled('name') && $request->filled('full_name')) {
+        // پشتیبانی از full_name
+        if (!$request->filled('name') && $request->filled('full_name'))
+        {
             $request->merge([
                 'name' => $request->input('full_name'),
             ]);
         }
 
-        $requestType = $request->input('request_type', ServiceRequest::TYPE_GENERAL);
-
         $request->merge([
-            'request_type' => $requestType,
-            'phone' => $this->normalizePhone((string) $request->input('phone', '')),
+            'phone' => $this->normalizePhone(
+                (string)$request->input('phone', '')
+            ),
         ]);
 
         $data = $request->validate([
-            'request_type' => [
-                'required',
+            'request_type'  => [
+                'nullable',
                 'string',
-                'in:general,emergency,leakage_detection,free_service',
+                'max:191',
+                'exists:service_categories,slug',
             ],
-            'serviceSlug' => [
-                'required_if:request_type,general',
+            'category_id'   => [
+                'nullable',
+                'integer',
+                'exists:service_categories,id',
+            ],
+            'serviceSlug'   => [
                 'nullable',
                 'string',
                 'max:191',
                 'exists:services,slug',
             ],
-            'name' => ['required', 'string', 'max:100'],
-            'phone' => ['required', 'string', 'regex:/^09\d{9}$/'],
-            'address' => [
-                'required_unless:request_type,general',
-                'nullable',
-                'string',
-                'max:2000',
-            ],
-            'message' => ['nullable', 'string', 'max:2000'],
+            'name'          => ['required', 'string', 'max:100'],
+            'phone'         => ['required', 'string', 'regex:/^09\d{9}$/'],
+            'address'       => ['required', 'string', 'max:2000'],
+            'message'       => ['nullable', 'string', 'max:2000'],
+            'website'       => ['nullable', 'string'],
             'captcha_token' => ['required', 'string', 'size:64'],
-            'captcha_code' => ['required', 'string', 'min:1', 'max:10'],
-        ], [
-            'serviceSlug.required_if' => 'لطفاً خدمت موردنظر را انتخاب کنید.',
-            'serviceSlug.exists' => 'خدمت انتخاب‌شده معتبر نیست.',
-            'name.required' => 'وارد کردن نام الزامی است.',
-            'phone.required' => 'وارد کردن شماره تماس الزامی است.',
-            'phone.regex' => 'شماره تماس معتبر نیست.',
-            'address.required_unless' => 'وارد کردن آدرس الزامی است.',
-            'captcha_token.required' => 'کپچا نامعتبر است. آن را بازآوری کنید.',
-            'captcha_token.size' => 'کپچا نامعتبر است. آن را بازآوری کنید.',
-            'captcha_code.required' => 'لطفاً کد امنیتی را وارد کنید.',
-            'captcha_code.max' => 'کد امنیتی نامعتبر است.',
+            'captcha_code'  => ['required', 'string', 'min:1', 'max:10'],
         ]);
 
+        // باید حداقل یکی از دسته‌بندی یا خدمت مشخص باشد
+        if (empty($data['request_type']) && empty($data['category_id']) && empty($data['serviceSlug']))
+        {
+            throw ValidationException::withMessages([
+                'request_type' => ['دسته‌بندی یا خدمت موردنظر مشخص نشده است.'],
+            ]);
+        }
+
         // بررسی کپچا
-        try {
+        try
+        {
             $result = $captcha->verify(
                 $data['captcha_token'],
                 $data['captcha_code']
             );
-        } catch (LockTimeoutException) {
+        } catch (LockTimeoutException)
+        {
             throw ValidationException::withMessages([
                 'captcha_code' => ['سیستم مشغول است. لطفاً دوباره تلاش کنید.'],
             ]);
         }
 
-        if (!$result['success']) {
+        if (!$result['success'])
+        {
             throw ValidationException::withMessages([
                 'captcha_code' => [$result['message']],
             ]);
         }
 
-        // تعیین خدمت و شناسه آن
+        // تعیین خدمت و دسته‌بندی
         $service = null;
+        $serviceSlug = null;
+        $requestType = null;
+        $serviceName = 'درخواست خدمات';
 
-        if ($data['request_type'] === ServiceRequest::TYPE_GENERAL) {
-            $service = Service::where('slug', $data['serviceSlug'])->firstOrFail();
+        if (!empty($data['serviceSlug']))
+        {
+            // درخواست برای یک خدمت مشخص
+            $service = Service::with('category')
+                ->where('slug', $data['serviceSlug'])
+                ->firstOrFail();
 
             $serviceSlug = $service->slug;
-        } else {
-            $serviceSlug = match ($data['request_type']) {
-                ServiceRequest::TYPE_EMERGENCY => 'emergency',
-                ServiceRequest::TYPE_LEAKAGE_DETECTION => 'leakage-detection',
-                ServiceRequest::TYPE_FREE_SERVICE => 'free-service',
-            };
+            $requestType = $service->category?->slug;
+
+            $serviceName = $service->title;
+        }
+        else
+        {
+            // درخواست برای دسته‌بندی خدمات
+            if (!empty($data['request_type']))
+            {
+                $requestType = $data['request_type'];
+            }
+            elseif (!empty($data['category_id']))
+            {
+                $category = \App\Models\Service\ServiceCategory::findOrFail($data['category_id']);
+                $requestType = $category->slug;
+                $serviceName = $category->title;
+            }
+            $serviceSlug = $requestType;
         }
 
         $name = trim($data['name']);
@@ -113,58 +135,57 @@ class ServiceRequestController extends Controller
 
         // ثبت درخواست
         $serviceRequest = ServiceRequest::create([
-            'service_id' => $service?->id,
+            'service_id'   => $service?->id,
             'service_slug' => $serviceSlug,
-            'request_type' => $data['request_type'],
-            'name' => $name,
-            'phone' => $phone,
-            'address' => isset($data['address'])
-                ? trim($data['address'])
-                : null,
-            'message' => isset($data['message'])
+            'request_type' => $requestType,
+            'name'         => $name,
+            'phone'        => $phone,
+            'address'      => trim($data['address']),
+            'message'      => isset($data['message'])
                 ? trim($data['message'])
                 : null,
-            'status' => ServiceRequestStatus::New,
-            'ip_address' => $request->ip(),
-            'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
+            'status'       => ServiceRequestStatus::New,
+            'ip_address'   => $request->ip(),
+            'user_agent'   => mb_substr(
+                (string)$request->userAgent(),
+                0,
+                255
+            ),
         ]);
 
-        // ارسال پیامک به شماره مدیریت از تنظیمات سایت
-        $adminPhone = $this->normalizePhone(
-            (string) SiteSetting::current()->contact_phone
-        );
+        //todo sms_notify_enabled
 
-        if ($adminPhone !== '') {
-            try {
-                $serviceName = $service?->title ?? match ($data['request_type']) {
-                        ServiceRequest::TYPE_EMERGENCY => 'اتفاقات آب فوری',
-                        ServiceRequest::TYPE_LEAKAGE_DETECTION => 'تشخیص ترکیدگی و نم‌زدگی',
-                        ServiceRequest::TYPE_FREE_SERVICE => 'درخواست خدمات رایگان',
-                        default => 'درخواست خدمات',
-                    };
-
+        $adminPhone = $this->normalizePhone((string)SiteSetting::current()->contact_phone);
+//        $adminPhone = '09338251884';
+        if ($adminPhone !== '')
+        {
+            try
+            {
                 $job = new SendUltraFastSMS(
                     [
                         'ServiceName' => $serviceName,
-                        'Name' => $name,
-                        'Mobile' => $phone,
+                        'Name'        => $name,
+                        'Mobile'      => $phone,
                     ],
                     $adminPhone,
                     'request_confirmation_to_admin'
                 );
 
                 dispatch($job)->onQueue('sms_default');
-            } catch (\Throwable $e) {
+
+            } catch (\Throwable $e)
+            {
                 Log::error('SMS job dispatch failed', [
                     'request_id' => $serviceRequest->id,
-                    'recipient' => $adminPhone,
-                    'error' => $e->getMessage(),
+                    'recipient'  => $adminPhone,
+                    'error'      => $e->getMessage(),
                 ]);
             }
         }
 
         return response()->json(['message' => 'ok'], 201);
     }
+
 
     private function normalizePhone(string $value): string
     {

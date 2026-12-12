@@ -24,9 +24,9 @@ class ServiceRequest extends Model
     ];
 
     public const TYPE_GENERAL = 'general';
-    public const TYPE_LEAKAGE_DETECTION = 'leakage_detection';
     public const TYPE_EMERGENCY = 'emergency';
     public const TYPE_FREE_SERVICE = 'free_service';
+    public const TYPE_LEAKAGE_DETECTION = 'leakage_detection';
 
     public const TYPES = [
         self::TYPE_GENERAL,

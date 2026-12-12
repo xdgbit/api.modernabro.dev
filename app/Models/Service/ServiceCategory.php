@@ -28,7 +28,21 @@ class ServiceCategory extends Model
         'is_active',
         'meta_title',
         'meta_description',
+        'show_on_homepage',
+        'homepage_display_type',
+        'homepage_display_size',
+        'homepage_sort_order',
+        'request_type',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'show_on_homepage'    => 'boolean',
+            'homepage_sort_order' => 'integer',
+            'sort_order'          => 'integer',
+        ];
+    }
 
     protected $casts = [
         'sort_order' => 'integer',

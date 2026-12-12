@@ -1,11 +1,6 @@
+
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-
-/*
-|--------------------------------------------------------------------------
-| Props
-|--------------------------------------------------------------------------
-*/
 
 const props = defineProps({
     categoryId: {
@@ -29,7 +24,6 @@ const props = defineProps({
     },
 })
 
-
 /*
 |--------------------------------------------------------------------------
 | Constants
@@ -38,7 +32,6 @@ const props = defineProps({
 
 const inputClass =
     'w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:cursor-not-allowed disabled:bg-slate-100'
-
 
 /*
 |--------------------------------------------------------------------------
@@ -50,8 +43,11 @@ const loading = ref(false)
 const saving = ref(false)
 const error = ref(null)
 
-// فقط دسته‌های اصلی (بدون والد) به عنوان والد قابل انتخاب هستند
+const activeTab = ref('general')
+
 const parentOptions = ref([])
+const imagePreview = ref(null)
+const removeImage = ref(false)
 
 const form = ref({
     parent_id: '',
@@ -60,10 +56,13 @@ const form = ref({
     description: '',
     image: null,
     sort_order: 0,
+
+    show_on_homepage: false,
+    homepage_display_type: 'card',
+    homepage_display_size: 'medium',
+    homepage_sort_order: 0,
+    request_type: '',
 })
-
-const imagePreview = ref(null)
-
 
 /*
 |--------------------------------------------------------------------------
@@ -73,7 +72,6 @@ const imagePreview = ref(null)
 
 const isEdit = computed(() => !!props.categoryId)
 
-// در حالت ویرایش، خود دسته نمی‌تواند والد خودش باشد
 const availableParents = computed(() =>
     parentOptions.value.filter(
         (item) =>
@@ -83,9 +81,10 @@ const availableParents = computed(() =>
 )
 
 const canSave = computed(() =>
-    !props.readOnly && !saving.value && !loading.value
+    !props.readOnly &&
+    !saving.value &&
+    !loading.value
 )
-
 
 /*
 |--------------------------------------------------------------------------
@@ -93,13 +92,11 @@ const canSave = computed(() =>
 |--------------------------------------------------------------------------
 */
 
-async function getData()
-{
+async function getData() {
     loading.value = true
     error.value = null
 
-    try
-    {
+    try {
         const response = await axios.post(
             Routes.service.categories.jspanel,
             {
@@ -111,8 +108,7 @@ async function getData()
 
         parentOptions.value = data.parents ?? []
 
-        if (!data.category)
-        {
+        if (!data.category) {
             return
         }
 
@@ -125,24 +121,39 @@ async function getData()
             description: category.description ?? '',
             image: null,
             sort_order: category.sort_order ?? 0,
+
+            show_on_homepage: Boolean(
+                category.show_on_homepage
+            ),
+
+            homepage_display_type:
+                category.homepage_display_type ?? 'card',
+
+            homepage_display_size:
+                category.homepage_display_size ?? 'medium',
+
+            homepage_sort_order:
+                category.homepage_sort_order ?? 0,
+
+            request_type: category.request_type ?? '',
         }
 
         imagePreview.value = category.image_url ?? null
     }
-    catch (err)
-    {
-        console.error('خطا در دریافت اطلاعات دسته‌بندی خدمات:', err)
+    catch (err) {
+        console.error(
+            'خطا در دریافت اطلاعات دسته‌بندی خدمات:',
+            err
+        )
 
         error.value =
             err?.response?.data?.message ??
             'خطا در دریافت اطلاعات دسته‌بندی خدمات.'
     }
-    finally
-    {
+    finally {
         loading.value = false
     }
 }
-
 
 /*
 |--------------------------------------------------------------------------
@@ -150,33 +161,72 @@ async function getData()
 |--------------------------------------------------------------------------
 */
 
-function validate()
-{
+function validate() {
     error.value = null
 
-    if (!form.value.title?.trim())
-    {
+    if (!form.value.title?.trim()) {
+        activeTab.value = 'general'
         error.value = 'نام دسته‌بندی خدمات را وارد کنید.'
         return false
     }
 
     const sortOrder = Number(form.value.sort_order)
 
-    if (Number.isNaN(sortOrder))
-    {
-        error.value = 'ترتیب نمایش باید یک عدد معتبر باشد.'
+    if (!Number.isInteger(sortOrder) || sortOrder < 0) {
+        activeTab.value = 'general'
+        error.value = 'ترتیب دسته‌بندی باید عدد صحیح و غیرمنفی باشد.'
         return false
     }
 
-    if (sortOrder < 0)
-    {
-        error.value = 'ترتیب نمایش نمی‌تواند منفی باشد.'
+    const homepageSortOrder = Number(
+        form.value.homepage_sort_order
+    )
+
+    if (
+        !Number.isInteger(homepageSortOrder) ||
+        homepageSortOrder < 0
+    ) {
+        activeTab.value = 'homepage'
+        error.value = 'ترتیب نمایش صفحه اصلی معتبر نیست.'
+        return false
+    }
+
+    const allowedTypes = [
+        'card',
+        'banner',
+        'featured',
+        'service_form',
+    ]
+
+    const allowedSizes = [
+        'small',
+        'medium',
+        'large',
+    ]
+
+    if (!allowedTypes.includes(form.value.homepage_display_type)) {
+        activeTab.value = 'homepage'
+        error.value = 'نوع نمایش انتخاب‌شده معتبر نیست.'
+        return false
+    }
+
+    if (!allowedSizes.includes(form.value.homepage_display_size)) {
+        activeTab.value = 'homepage'
+        error.value = 'اندازه نمایش انتخاب‌شده معتبر نیست.'
+        return false
+    }
+
+    if (
+        form.value.homepage_display_type === 'service_form' &&
+        !form.value.request_type?.trim()
+    ) {
+        activeTab.value = 'homepage'
+        error.value = 'نوع درخواست را وارد کنید.'
         return false
     }
 
     return true
 }
-
 
 /*
 |--------------------------------------------------------------------------
@@ -184,35 +234,78 @@ function validate()
 |--------------------------------------------------------------------------
 */
 
-async function saveCategory()
-{
-    if (props.readOnly || !validate())
-    {
+async function saveCategory() {
+    if (props.readOnly || !validate()) {
         return
     }
 
     saving.value = true
     error.value = null
 
-    try
-    {
+    try {
         const formData = new FormData()
 
+        // General information
         formData.append('title', form.value.title.trim())
-        formData.append('slug', (form.value.slug ?? '').trim())
-        formData.append('description', form.value.description ?? '')
-        formData.append('parent_id', form.value.parent_id ?? '')
-        formData.append('sort_order', String(Number(form.value.sort_order)))
 
-        if (form.value.image instanceof File)
-        {
+        formData.append(
+            'slug',
+            (form.value.slug ?? '').trim()
+        )
+
+        formData.append(
+            'description',
+            form.value.description ?? ''
+        )
+
+        formData.append(
+            'parent_id',
+            form.value.parent_id ?? ''
+        )
+
+        formData.append(
+            'sort_order',
+            String(Number(form.value.sort_order))
+        )
+
+        // Homepage settings
+        formData.append(
+            'show_on_homepage',
+            form.value.show_on_homepage ? '1' : '0'
+        )
+
+        formData.append(
+            'homepage_display_type',
+            form.value.homepage_display_type
+        )
+
+        formData.append(
+            'homepage_display_size',
+            form.value.homepage_display_size
+        )
+
+        formData.append(
+            'homepage_sort_order',
+            String(Number(form.value.homepage_sort_order))
+        )
+
+        formData.append(
+            'request_type',
+            form.value.request_type ?? ''
+        )
+
+        // Image
+        if (form.value.image instanceof File) {
             formData.append('image', form.value.image)
+        }
+
+        if (removeImage.value) {
+            formData.append('remove_image', '1')
         }
 
         let response
 
-        if (isEdit.value)
-        {
+        if (isEdit.value) {
             formData.append('_method', 'PATCH')
 
             response = await axios.post(
@@ -220,35 +313,56 @@ async function saveCategory()
                 formData
             )
         }
-        else
-        {
+        else {
             response = await axios.post(
                 Routes.service.categories.store,
                 formData
             )
         }
 
-        if (props.onSaved)
-        {
+        if (props.onSaved) {
             props.onSaved(response.data)
         }
 
         window[props.jsPanelVariableName]?.close()
     }
-    catch (err)
-    {
-        console.error('خطا در ذخیره دسته‌بندی خدمات:', err)
+    catch (err) {
+        console.error(
+            'خطا در ذخیره دسته‌بندی خدمات:',
+            err
+        )
 
-        error.value =
-            err?.response?.data?.message ??
-            'ذخیره دسته‌بندی خدمات انجام نشد.'
+        const errors = err?.response?.data?.errors
+
+        if (errors) {
+            const firstError = Object.values(errors).flat()[0]
+            error.value = firstError ?? 'اطلاعات واردشده معتبر نیست.'
+        }
+        else {
+            error.value =
+                err?.response?.data?.message ??
+                'ذخیره دسته‌بندی خدمات انجام نشد.'
+        }
     }
-    finally
-    {
+    finally {
         saving.value = false
     }
 }
 
+/*
+|--------------------------------------------------------------------------
+| Image Events
+|--------------------------------------------------------------------------
+*/
+
+function handleRemoveImage() {
+    imagePreview.value = null
+    removeImage.value = true
+}
+
+function handleImageChange() {
+    removeImage.value = false
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -256,11 +370,9 @@ async function saveCategory()
 |--------------------------------------------------------------------------
 */
 
-function closePanel()
-{
+function closePanel() {
     window[props.jsPanelVariableName]?.close()
 }
-
 
 /*
 |--------------------------------------------------------------------------
@@ -268,20 +380,16 @@ function closePanel()
 |--------------------------------------------------------------------------
 */
 
-onMounted(() =>
-{
+onMounted(() => {
     getData()
 })
 </script>
 
-
 <template>
-
     <div
         class="min-h-full bg-slate-50 p-5"
         dir="rtl"
     >
-
         <div class="mx-auto max-w-3xl">
 
             <!-- Loading -->
@@ -291,11 +399,11 @@ onMounted(() =>
                 class="flex min-h-[300px] items-center justify-center"
             >
                 <i class="fa-solid fa-spinner fa-spin ml-2 text-xl text-teal-600"></i>
+
                 <span class="text-sm text-slate-500">
                     در حال بارگذاری...
                 </span>
             </div>
-
 
             <div
                 v-else
@@ -305,7 +413,6 @@ onMounted(() =>
                 <!-- Header -->
 
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-
                     <h2 class="text-xl font-bold text-slate-800">
                         {{
                             readOnly
@@ -317,11 +424,9 @@ onMounted(() =>
                     </h2>
 
                     <p class="mt-1 text-sm text-slate-500">
-                        نام، نامک، دسته والد و ترتیب نمایش دسته‌بندی خدمات
+                        مدیریت اطلاعات و نحوه نمایش دسته‌بندی در سایت
                     </p>
-
                 </div>
-
 
                 <!-- Error -->
 
@@ -332,131 +437,325 @@ onMounted(() =>
                     {{ error }}
                 </div>
 
+                <!-- Tabs -->
 
-                <!-- Basic Info -->
+                <div class="flex gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
 
-                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <button
+                        type="button"
+                        @click="activeTab = 'general'"
+                        :class="activeTab === 'general'
+                            ? 'bg-teal-600 text-white shadow-sm'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                        class="flex-1 rounded-lg px-3 py-3 text-sm font-semibold transition"
+                    >
+                        <i class="fa-solid fa-list ml-2"></i>
+                        اطلاعات دسته‌بندی
+                    </button>
 
-                    <h3 class="mb-5 font-bold text-slate-800">
-                        اطلاعات پایه
-                    </h3>
+                    <button
+                        type="button"
+                        @click="activeTab = 'homepage'"
+                        :class="activeTab === 'homepage'
+                            ? 'bg-teal-600 text-white shadow-sm'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                        class="flex-1 rounded-lg px-3 py-3 text-sm font-semibold transition"
+                    >
+                        <i class="fa-solid fa-house ml-2"></i>
+                        تنظیمات صفحه اصلی
+                    </button>
 
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                </div>
 
-                        <div>
-                            <label class="mb-2 block text-sm font-medium text-slate-700">
-                                نام دسته‌بندی خدمات
-                            </label>
-                            <input
-                                v-model="form.title"
-                                type="text"
-                                placeholder="نام دسته‌بندی خدمات را وارد کنید"
-                                :disabled="readOnly"
-                                :class="inputClass"
-                            />
+                <!-- General Tab -->
+
+                <div
+                    v-if="activeTab === 'general'"
+                    class="space-y-5"
+                >
+
+                    <!-- Basic Info -->
+
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+
+                        <h3 class="mb-5 font-bold text-slate-800">
+                            اطلاعات پایه
+                        </h3>
+
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                            <div>
+                                <label class="mb-2 block text-sm font-medium text-slate-700">
+                                    نام دسته‌بندی خدمات
+                                </label>
+
+                                <input
+                                    v-model="form.title"
+                                    type="text"
+                                    placeholder="نام دسته‌بندی خدمات را وارد کنید"
+                                    :disabled="readOnly"
+                                    :class="inputClass"
+                                />
+                            </div>
+
+                            <div>
+                                <label class="mb-2 block text-sm font-medium text-slate-700">
+                                    نامک (Slug)
+                                </label>
+
+                                <input
+                                    v-model="form.slug"
+                                    type="text"
+                                    dir="ltr"
+                                    placeholder="خالی بگذارید تا خودکار ساخته شود"
+                                    :disabled="readOnly"
+                                    :class="inputClass"
+                                />
+                            </div>
+
+                            <div>
+                                <label class="mb-2 block text-sm font-medium text-slate-700">
+                                    دسته والد
+                                </label>
+
+                                <select
+                                    v-model="form.parent_id"
+                                    :disabled="readOnly"
+                                    :class="inputClass"
+                                >
+                                    <option value="">
+                                        دسته اصلی (بدون والد)
+                                    </option>
+
+                                    <option
+                                        v-for="parent in availableParents"
+                                        :key="parent.id"
+                                        :value="parent.id"
+                                    >
+                                        {{ parent.title }}
+                                    </option>
+                                </select>
+
+                                <p class="mt-2 text-xs text-slate-400">
+                                    فقط دسته‌های اصلی قابل انتخاب هستند.
+                                </p>
+                            </div>
+
+                            <div>
+                                <label class="mb-2 block text-sm font-medium text-slate-700">
+                                    ترتیب دسته‌بندی
+                                </label>
+
+                                <input
+                                    v-model.number="form.sort_order"
+                                    type="number"
+                                    min="0"
+                                    dir="ltr"
+                                    :disabled="readOnly"
+                                    :class="inputClass"
+                                />
+                            </div>
+
                         </div>
+                    </div>
 
-                        <div>
-                            <label class="mb-2 block text-sm font-medium text-slate-700">
-                                نامک (Slug)
-                            </label>
-                            <input
-                                v-model="form.slug"
-                                type="text"
-                                dir="ltr"
-                                placeholder="خالی بگذارید تا خودکار ساخته شود"
-                                :disabled="readOnly"
-                                :class="inputClass"
-                            />
+                    <!-- Details -->
+
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+
+                        <h3 class="mb-5 font-bold text-slate-800">
+                            تصویر و توضیحات
+                        </h3>
+
+                        <div class="space-y-4">
+
+                            <div>
+                                <template v-if="!readOnly">
+                                    <AppUploadFile
+                                        v-model="form.image"
+                                        :initial-preview="imagePreview"
+                                        label="تصویر دسته‌بندی خدمات"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        :max-size="2 * 1024 * 1024"
+                                        @remove-initial-preview="handleRemoveImage"
+                                        @update:model-value="handleImageChange"
+                                    />
+                                </template>
+
+                                <div
+                                    v-else-if="imagePreview"
+                                    class="mt-2"
+                                >
+                                    <img
+                                        :src="imagePreview"
+                                        alt="تصویر دسته‌بندی خدمات"
+                                        class="h-40 w-40 rounded-xl border border-slate-200 object-cover"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="mb-2 block text-sm font-medium text-slate-700">
+                                    توضیحات
+                                </label>
+
+                                <textarea
+                                    v-model="form.description"
+                                    rows="5"
+                                    placeholder="توضیحات درباره دسته‌بندی خدمات..."
+                                    :disabled="readOnly"
+                                    :class="inputClass"
+                                ></textarea>
+                            </div>
+
                         </div>
+                    </div>
+
+                </div>
+
+                <!-- Homepage Tab -->
+
+                <div
+                    v-else
+                    class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                >
+
+                    <div class="mb-5">
+                        <h3 class="font-bold text-slate-800">
+                            تنظیمات نمایش در صفحه اصلی
+                        </h3>
+
+                        <p class="mt-1 text-sm text-slate-500">
+                            نحوه نمایش این دسته‌بندی را در صفحه اصلی تعیین کنید.
+                        </p>
+                    </div>
+
+                    <div class="space-y-5">
+
+                        <!-- Show on Homepage -->
+
+                        <label class="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 p-4">
+                            <div>
+                                <span class="block text-sm font-semibold text-slate-700">
+                                    نمایش در صفحه اصلی
+                                </span>
+
+                                <span class="mt-1 block text-xs text-slate-400">
+                                    این دسته‌بندی در صفحه اصلی سایت نمایش داده شود.
+                                </span>
+                            </div>
+
+                            <input
+                                v-model="form.show_on_homepage"
+                                type="checkbox"
+                                :disabled="readOnly"
+                                class="h-5 w-5 accent-teal-600"
+                            />
+                        </label>
+
+                        <!-- Display Type -->
 
                         <div>
                             <label class="mb-2 block text-sm font-medium text-slate-700">
-                                دسته والد
+                                نوع نمایش
                             </label>
+
                             <select
-                                v-model="form.parent_id"
+                                v-model="form.homepage_display_type"
                                 :disabled="readOnly"
                                 :class="inputClass"
                             >
-                                <option value="">دسته اصلی (بدون والد)</option>
-                                <option
-                                    v-for="parent in availableParents"
-                                    :key="parent.id"
-                                    :value="parent.id"
-                                >
-                                    {{ parent.title }}
+                                <option value="card">
+                                    کارت
+                                </option>
+
+                                <option value="banner">
+                                    بنر
+                                </option>
+
+                                <option value="featured">
+                                    بخش ویژه
+                                </option>
+
+                                <option value="service_form">
+                                    فرم ثبت درخواست
                                 </option>
                             </select>
                         </div>
 
+                        <!-- Display Size -->
+
                         <div>
                             <label class="mb-2 block text-sm font-medium text-slate-700">
-                                ترتیب نمایش
+                                اندازه نمایش
                             </label>
+
+                            <select
+                                v-model="form.homepage_display_size"
+                                :disabled="readOnly"
+                                :class="inputClass"
+                            >
+                                <option value="small">
+                                    کوچک
+                                </option>
+
+                                <option value="medium">
+                                    متوسط
+                                </option>
+
+                                <option value="large">
+                                    بزرگ
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Homepage Sort -->
+
+                        <div>
+                            <label class="mb-2 block text-sm font-medium text-slate-700">
+                                ترتیب نمایش در صفحه اصلی
+                            </label>
+
                             <input
-                                v-model="form.sort_order"
+                                v-model.number="form.homepage_sort_order"
                                 type="number"
                                 min="0"
                                 dir="ltr"
                                 :disabled="readOnly"
                                 :class="inputClass"
                             />
+
+                            <p class="mt-2 text-xs text-slate-400">
+                                عدد کوچک‌تر، اولویت نمایش بالاتری دارد.
+                            </p>
                         </div>
 
-                    </div>
+                        <!-- Request Type -->
 
-                </div>
-
-
-                <!-- Details -->
-
-                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-
-                    <h3 class="mb-5 font-bold text-slate-800">
-                        جزئیات
-                    </h3>
-
-                    <div class="space-y-4">
-
-                        <div>
-                            <template v-if="!readOnly">
-                                <AppUploadFile
-                                    v-model="form.image"
-                                    :initial-preview="imagePreview"
-                                    label="تصویر دسته‌بندی خدمات"
-                                    accept="image/jpeg,image/png,image/webp"
-                                    :max-size="2 * 1024 * 1024"
-                                    @remove-initial-preview="imagePreview = null"
-                                />
-                            </template>
-
-                            <div v-else-if="imagePreview" class="mt-2">
-                                <img
-                                    :src="imagePreview"
-                                    alt="تصویر دسته‌بندی خدمات"
-                                    class="h-40 w-40 rounded-xl border border-slate-200 object-cover"
-                                />
-                            </div>
-                        </div>
-
-                        <div>
+                        <div
+                            v-if="form.homepage_display_type === 'service_form'"
+                            class="rounded-xl border border-teal-100 bg-teal-50 p-4"
+                        >
                             <label class="mb-2 block text-sm font-medium text-slate-700">
-                                توضیحات
+                                نوع درخواست
                             </label>
-                            <textarea
-                                v-model="form.description"
-                                rows="4"
-                                placeholder="توضیحات کوتاه درباره دسته‌بندی خدمات..."
+
+                            <input
+                                v-model="form.request_type"
+                                type="text"
+                                dir="ltr"
+                                placeholder="مثلاً leakage_detection"
                                 :disabled="readOnly"
                                 :class="inputClass"
-                            ></textarea>
+                            />
+
+                            <p class="mt-2 text-xs text-slate-500">
+                                این مقدار برای تشخیص نوع درخواست ارسالی به API استفاده می‌شود.
+                            </p>
                         </div>
 
                     </div>
-
                 </div>
-
 
                 <!-- Footer -->
 
@@ -465,6 +764,7 @@ onMounted(() =>
                     <div class="flex gap-3">
 
                         <template v-if="readOnly">
+
                             <button
                                 type="button"
                                 @click="closePanel"
@@ -472,9 +772,11 @@ onMounted(() =>
                             >
                                 بستن
                             </button>
+
                         </template>
 
                         <template v-else>
+
                             <button
                                 type="button"
                                 @click="closePanel"
@@ -503,16 +805,13 @@ onMounted(() =>
                                             : 'ثبت دسته‌بندی خدمات'
                                 }}
                             </button>
+
                         </template>
 
                     </div>
-
                 </div>
 
             </div>
-
         </div>
-
     </div>
-
 </template>

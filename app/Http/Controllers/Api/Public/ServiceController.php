@@ -104,32 +104,160 @@ class ServiceController extends Controller
      * دسته‌بندی‌های اصلی به‌همراه زیرمجموعه و تعداد خدمات منتشرشده
      * GET /api/public/services/categories
      */
+
     public function categories()
     {
         $categories = ServiceCategory::query()
-            ->whereNull('parent_id')
-            ->with(['children' => fn($q) => $q->orderBy('sort_order')->orderBy('title')])
-            ->withCount(['services as published_services_count' => fn($q) => $this->applyPublished($q)])
+            ->where('show_on_homepage', true)
+            ->with([
+                'children' => fn ($q) => $q
+                    ->orderBy('sort_order')
+                    ->orderBy('title')
+            ])
+            ->withCount([
+                'services as published_services_count' =>
+                    fn ($q) => $this->applyPublished($q)
+            ])
+            ->orderBy('homepage_sort_order')
             ->orderBy('sort_order')
             ->orderBy('title')
             ->get()
-            ->map(fn(ServiceCategory $c) => [
-                'id'                       => $c->id,
-                'title'                    => $c->title,
-                'slug'                     => $c->slug,
-                'description'              => $c->description,
-                'image_url'                => $this->categoryImageUrl($c),
-                'published_services_count' => $c->published_services_count,
-                'children'                 => $c->children->map(fn($child) => [
-                    'id'    => $child->id,
-                    'title' => $child->title,
-                    'slug'  => $child->slug,
-                ])->values(),
-            ])
+            ->map(function (ServiceCategory $c) {
+                return [
+                    'id' => $c->id,
+                    'parent_id' => $c->parent_id,
+                    'title' => $c->title,
+                    'slug' => $c->slug,
+                    'description' => $c->description,
+                    'short_description' => $c->short_description,
+                    'image_url' => $this->categoryImageUrl($c),
+
+                    'published_services_count' => $c->published_services_count,
+
+                    'show_on_homepage' => (bool) $c->show_on_homepage,
+                    'homepage_display_type' => $c->homepage_display_type,
+                    'homepage_display_size' => $c->homepage_display_size,
+                    'homepage_sort_order' => $c->homepage_sort_order,
+                    'request_type' => $c->request_type,
+
+                    'children' => $c->children->map(fn ($child) => [
+                        'id' => $child->id,
+                        'title' => $child->title,
+                        'slug' => $child->slug,
+                    ])->values(),
+                ];
+            })
             ->values();
 
         return ApiResponse::success($categories);
     }
+//    public function categories()
+//    {
+//        // تنظیمات دستی نمایش دسته‌بندی‌ها در صفحه اصلی
+//        $homepageSettings = [
+//            // تأسیسات مشهد
+//            1 => [
+//                'show_on_homepage' => true,
+//                'homepage_display_type' => 'card',
+//                'homepage_display_size' => 'large',
+//                'homepage_sort_order' => 1,
+//            ],
+//
+//            // تأسیسات آب ساختمان
+//            2 => [
+//                'show_on_homepage' => false,
+//                'homepage_display_type' => 'card',
+//                'homepage_display_size' => 'medium',
+//                'homepage_sort_order' => 2,
+//            ],
+//
+//            // تأسیسات کشاورزی و گلخانه
+//            3 => [
+//                'show_on_homepage' => true,
+//                'homepage_display_type' => 'card',
+//                'homepage_display_size' => 'small',
+//                'homepage_sort_order' => 3,
+//            ],
+//
+//            // پیمانکاری و معماری
+//            4 => [
+//                'show_on_homepage' => true,
+//                'homepage_display_type' => 'card',
+//                'homepage_display_size' => 'medium',
+//                'homepage_sort_order' => 4,
+//            ],
+//
+//            // اتفاقات آب؛ دیگر کادر مستقل ندارد
+//            5 => [
+//                'show_on_homepage' => false,
+//                'homepage_display_type' => 'card',
+//                'homepage_display_size' => 'medium',
+//                'homepage_sort_order' => 5,
+//            ],
+//
+//            // تشخیص ترکیدگی و نم‌زدگی
+//            6 => [
+//                'show_on_homepage' => true,
+//                'homepage_display_type' => 'service_form',
+//                'homepage_display_size' => 'large',
+//                'homepage_sort_order' => 2,
+//                'request_type' => 'leakage_detection',
+//            ],
+//        ];
+//
+//        $categories = ServiceCategory::query()
+//            ->whereIn('id', [1, 3, 4, 6])
+//            ->with([
+//                'children' => fn($q) => $q
+//                    ->orderBy('sort_order')
+//                    ->orderBy('title')
+//            ])
+//            ->withCount([
+//                'services as published_services_count' =>
+//                    fn($q) => $this->applyPublished($q)
+//            ])
+//            ->orderBy('sort_order')
+//            ->orderBy('title')
+//            ->get()
+//            ->map(function (ServiceCategory $c) use ($homepageSettings) {
+//
+//                $settings = $homepageSettings[ $c->id ] ?? [
+//                        'show_on_homepage'      => false,
+//                        'homepage_display_type' => 'card',
+//                        'homepage_display_size' => 'medium',
+//                        'homepage_sort_order'   => 999,
+//                    ];
+//
+//                return [
+//                    'id'                => $c->id,
+//                    'parent_id'         => $c->parent_id,
+//                    'title'             => $c->title,
+//                    'slug'              => $c->slug,
+//                    'description'       => $c->description,
+//                    'short_description' => $c->short_description,
+//                    'image_url'         => $this->categoryImageUrl($c),
+//
+//                    'published_services_count' => $c->published_services_count,
+//
+//                    'show_on_homepage'      => $settings['show_on_homepage'],
+//                    'homepage_display_type' => $settings['homepage_display_type'],
+//                    'homepage_display_size' => $settings['homepage_display_size'],
+//                    'homepage_sort_order'   => $settings['homepage_sort_order'],
+//
+//                    'request_type' => $settings['request_type'] ?? null,
+//
+//                    'children' => $c->children->map(fn($child) => [
+//                        'id'    => $child->id,
+//                        'title' => $child->title,
+//                        'slug'  => $child->slug,
+//                    ])->values(),
+//                ];
+//            })
+//            ->values();
+//
+//        return ApiResponse::success($categories);
+//    }
+
 
     /*
     |--------------------------------------------------------------------------
