@@ -1,4 +1,3 @@
-
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 
@@ -45,9 +44,15 @@ const error = ref(null)
 
 const activeTab = ref('general')
 
+// شناسه فعلی؛ بعد از ایجاد موفق مقدار می‌گیرد و فرم به حالت ویرایش می‌رود
+const currentId = ref(props.categoryId)
+
 const parentOptions = ref([])
 const imagePreview = ref(null)
 const removeImage = ref(false)
+
+const smsTemplate = ref('')
+const supportPhone = ref('')
 
 const form = ref({
     parent_id: '',
@@ -62,6 +67,10 @@ const form = ref({
     homepage_display_size: 'medium',
     homepage_sort_order: 0,
     request_type: '',
+
+    sms_notification_phone: '',
+    sms_phone_type: 'support',
+    sms_notify_enabled: false,
 })
 
 /*
@@ -70,13 +79,13 @@ const form = ref({
 |--------------------------------------------------------------------------
 */
 
-const isEdit = computed(() => !!props.categoryId)
+const isEdit = computed(() => !!currentId.value)
 
 const availableParents = computed(() =>
     parentOptions.value.filter(
         (item) =>
             !item.parent_id &&
-            String(item.id) !== String(props.categoryId ?? '')
+            String(item.id) !== String(currentId.value ?? '')
     )
 )
 
@@ -85,6 +94,45 @@ const canSave = computed(() =>
     !saving.value &&
     !loading.value
 )
+
+/*
+|--------------------------------------------------------------------------
+| Helpers
+|--------------------------------------------------------------------------
+*/
+
+function fillForm(category) {
+    form.value = {
+        parent_id: category.parent_id ?? '',
+        title: category.title ?? '',
+        slug: category.slug ?? '',
+        description: category.description ?? '',
+        image: null,
+        sort_order: category.sort_order ?? 0,
+
+        show_on_homepage: Boolean(category.show_on_homepage),
+
+        homepage_display_type:
+            category.homepage_display_type ?? 'card',
+
+        homepage_display_size:
+            category.homepage_display_size ?? 'medium',
+
+        homepage_sort_order:
+            category.homepage_sort_order ?? 0,
+
+        request_type: category.request_type ?? '',
+
+        sms_notification_phone: category.sms_notification_phone ?? '',
+        // سازگاری با اطلاعات قبلی: اگر قبلاً شماره‌ای ذخیره شده، آن را اختصاصی در نظر می‌گیریم.
+        sms_phone_type:
+            category.sms_phone_type ??
+            (category.sms_notification_phone ? 'custom' : 'support'),
+        sms_notify_enabled: Boolean(category.sms_notify_enabled),
+    }
+
+    imagePreview.value = category.image_url ?? null
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -107,38 +155,14 @@ async function getData() {
         const data = response.data.data
 
         parentOptions.value = data.parents ?? []
+        smsTemplate.value = data.sms_template ?? ''
+        supportPhone.value = data.support_phone ?? ''
 
         if (!data.category) {
             return
         }
 
-        const category = data.category
-
-        form.value = {
-            parent_id: category.parent_id ?? '',
-            title: category.title ?? '',
-            slug: category.slug ?? '',
-            description: category.description ?? '',
-            image: null,
-            sort_order: category.sort_order ?? 0,
-
-            show_on_homepage: Boolean(
-                category.show_on_homepage
-            ),
-
-            homepage_display_type:
-                category.homepage_display_type ?? 'card',
-
-            homepage_display_size:
-                category.homepage_display_size ?? 'medium',
-
-            homepage_sort_order:
-                category.homepage_sort_order ?? 0,
-
-            request_type: category.request_type ?? '',
-        }
-
-        imagePreview.value = category.image_url ?? null
+        fillForm(data.category)
     }
     catch (err) {
         console.error(
@@ -178,9 +202,27 @@ function validate() {
         return false
     }
 
-    const homepageSortOrder = Number(
-        form.value.homepage_sort_order
-    )
+    if (
+        form.value.sms_notify_enabled &&
+        form.value.sms_phone_type === 'custom' &&
+        !form.value.sms_notification_phone?.trim()
+    ) {
+        activeTab.value = 'sms'
+        error.value = 'برای استفاده از شماره اختصاصی، شماره تماس را وارد کنید.'
+        return false
+    }
+
+    if (
+        form.value.sms_notify_enabled &&
+        form.value.sms_phone_type === 'support' &&
+        !supportPhone.value?.trim()
+    ) {
+        activeTab.value = 'sms'
+        error.value = 'شماره تماس پشتیبانی در تنظیمات تعریف نشده است.'
+        return false
+    }
+
+    const homepageSortOrder = Number(form.value.homepage_sort_order)
 
     if (
         !Number.isInteger(homepageSortOrder) ||
@@ -268,6 +310,24 @@ async function saveCategory() {
             String(Number(form.value.sort_order))
         )
 
+        // SMS settings
+        formData.append(
+            'sms_phone_type',
+            form.value.sms_phone_type
+        )
+
+        formData.append(
+            'sms_notification_phone',
+            form.value.sms_phone_type === 'custom'
+                ? (form.value.sms_notification_phone ?? '').trim()
+                : ''
+        )
+
+        formData.append(
+            'sms_notify_enabled',
+            form.value.sms_notify_enabled ? '1' : '0'
+        )
+
         // Homepage settings
         formData.append(
             'show_on_homepage',
@@ -309,7 +369,7 @@ async function saveCategory() {
             formData.append('_method', 'PATCH')
 
             response = await axios.post(
-                Routes.service.categories.update(props.categoryId),
+                Routes.service.categories.update(currentId.value),
                 formData
             )
         }
@@ -318,13 +378,35 @@ async function saveCategory() {
                 Routes.service.categories.store,
                 formData
             )
+
+            // بعد از ایجاد، فرم به حالت ویرایش می‌رود تا رکورد تکراری ساخته نشود
+            const newId =
+                response?.data?.data?.id ??
+                response?.data?.id ??
+                null
+
+            if (newId) {
+                currentId.value = newId
+            }
         }
+
+        // به‌روزرسانی پیش‌نمایش تصویر از پاسخ سرور (در صورت وجود)
+        const savedCategory = response?.data?.data
+        if (savedCategory && savedCategory.image_url !== undefined) {
+            imagePreview.value = savedCategory.image_url
+        }
+
+        // ریست وضعیت تصویر بعد از ذخیره
+        removeImage.value = false
+        form.value.image = null
 
         if (props.onSaved) {
             props.onSaved(response.data)
         }
 
-        window[props.jsPanelVariableName]?.close()
+        $toast.success('دسته‌بندی خدمات با موفقیت ذخیره شد.')
+
+        // پنل عمداً بسته نمی‌شود
     }
     catch (err) {
         console.error(
@@ -451,6 +533,18 @@ onMounted(() => {
                     >
                         <i class="fa-solid fa-list ml-2"></i>
                         اطلاعات دسته‌بندی
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="activeTab = 'sms'"
+                        :class="activeTab === 'sms'
+                            ? 'bg-teal-600 text-white shadow-sm'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                        class="flex-1 rounded-lg px-3 py-3 text-sm font-semibold transition"
+                    >
+                        <i class="fa-solid fa-message ml-2"></i>
+                        اطلاع‌رسانی پیامکی
                     </button>
 
                     <button
@@ -611,6 +705,133 @@ onMounted(() => {
                         </div>
                     </div>
 
+                </div>
+
+                <!-- SMS Tab -->
+
+                <div
+                    v-else-if="activeTab === 'sms'"
+                    class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                >
+
+                    <div class="mb-5">
+                        <h3 class="font-bold text-slate-800">
+                            اطلاع‌رسانی پیامکی
+                        </h3>
+
+                        <p class="mt-1 text-sm text-slate-500">
+                            ارسال پیامک هنگام ثبت درخواست جدید در این دسته‌بندی
+                        </p>
+                    </div>
+
+                    <div class="space-y-5">
+
+                        <label
+                            class="flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/50 px-4 py-3 text-sm text-slate-700"
+                            :class="readOnly ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+                        >
+                            <span>
+                                <strong class="block font-bold text-slate-800">
+                                    اطلاع‌رسانی درخواست از طریق پیامک
+                                </strong>
+
+                                <span class="text-xs text-slate-500">
+                                    با فعال بودن این گزینه، با هر درخواست جدید در این دسته‌بندی، پیامک به شماره تماس ارسال می‌شود.
+                                </span>
+                            </span>
+
+                            <input
+                                v-model="form.sms_notify_enabled"
+                                type="checkbox"
+                                :disabled="readOnly"
+                                class="h-5 w-5 accent-sky-600"
+                            />
+                        </label>
+
+                        <div v-if="form.sms_notify_enabled" class="space-y-4 rounded-xl border border-slate-200 p-4">
+                            <div>
+                                <h4 class="text-sm font-semibold text-slate-800">
+                                    شماره دریافت‌کننده پیامک
+                                </h4>
+                                <p class="mt-1 text-xs text-slate-500">
+                                    مشخص کنید پیامک درخواست‌های جدید به کدام شماره ارسال شود.
+                                </p>
+                            </div>
+
+                            <label
+                                class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3"
+                                :class="form.sms_phone_type === 'support' ? 'border-sky-300 bg-sky-50' : 'bg-white'"
+                            >
+                                <input
+                                    v-model="form.sms_phone_type"
+                                    type="radio"
+                                    value="support"
+                                    :disabled="readOnly"
+                                    class="mt-1 h-4 w-4 accent-sky-600"
+                                />
+                                <span class="min-w-0 flex-1">
+                                    <strong class="block text-sm text-slate-800">
+                                        استفاده از شماره تماس پشتیبانی
+                                    </strong>
+                                    <span class="mt-1 block text-xs text-slate-500">
+                                        شماره از تنظیمات مرکزی پشتیبانی دریافت می‌شود.
+                                    </span>
+                                    <span class="mt-2 block text-sm font-semibold text-slate-700" dir="ltr">
+                                        {{ supportPhone || 'شماره پشتیبانی در تنظیمات تعریف نشده است.' }}
+                                    </span>
+                                </span>
+                            </label>
+
+                            <label
+                                class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3"
+                                :class="form.sms_phone_type === 'custom' ? 'border-sky-300 bg-sky-50' : 'bg-white'"
+                            >
+                                <input
+                                    v-model="form.sms_phone_type"
+                                    type="radio"
+                                    value="custom"
+                                    :disabled="readOnly"
+                                    class="mt-1 h-4 w-4 accent-sky-600"
+                                />
+                                <span class="text-sm font-semibold text-slate-800">
+                                    وارد کردن شماره دیگر
+                                </span>
+                            </label>
+
+                            <div v-if="form.sms_phone_type === 'custom'">
+                                <label class="mb-2 block text-sm font-medium text-slate-700">
+                                    شماره دریافت‌کننده
+                                </label>
+                                <input
+                                    v-model="form.sms_notification_phone"
+                                    type="tel"
+                                    inputmode="tel"
+                                    dir="ltr"
+                                    placeholder="09123456789"
+                                    :disabled="readOnly"
+                                    :class="inputClass"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="mb-2 block text-sm font-medium text-slate-700">
+                                قالب پیامک (تعریف‌شده در سرویس پیامکی)
+                            </label>
+
+                            <div
+                                dir="rtl"
+                                class="whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-700"
+                            >
+                                {{ smsTemplate || 'قالبی تعریف نشده است.' }}
+                            </div>
+
+                            <p class="mt-2 text-[11px] text-slate-400">
+                                این قالب فقط نمایش داده می‌شود و از پنل سرویس پیامکی قابل ویرایش است.
+                            </p>
+                        </div>
+
+                    </div>
                 </div>
 
                 <!-- Homepage Tab -->
@@ -783,7 +1004,7 @@ onMounted(() => {
                                 :disabled="saving"
                                 class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
                             >
-                                انصراف
+                                بستن
                             </button>
 
                             <button

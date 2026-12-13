@@ -33,6 +33,10 @@ class ServiceCategory extends Model
         'homepage_display_size',
         'homepage_sort_order',
         'request_type',
+        'phone',
+        'sms_phone_type',
+        'sms_notify_enabled',
+        'sms_notification_phone',
     ];
 
     protected function casts(): array

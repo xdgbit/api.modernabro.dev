@@ -6,6 +6,7 @@ use App\Enums\ServiceRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Jobs\SendUltraFastSMS;
 use App\Models\Service\Service;
+use App\Models\Service\ServiceCategory;
 use App\Models\Service\ServiceRequest;
 use App\Models\SiteSetting;
 use App\Services\CaptchaService;
@@ -17,7 +18,6 @@ use Illuminate\Validation\ValidationException;
 
 class ServiceRequestController extends Controller
 {
-
     public function store(Request $request, CaptchaService $captcha): JsonResponse
     {
         // Honeypot
@@ -34,12 +34,14 @@ class ServiceRequestController extends Controller
             ]);
         }
 
+        // یکسان‌سازی شماره موبایل
         $request->merge([
             'phone' => $this->normalizePhone(
                 (string)$request->input('phone', '')
             ),
         ]);
 
+        // اعتبارسنجی
         $data = $request->validate([
             'request_type'  => [
                 'nullable',
@@ -68,10 +70,16 @@ class ServiceRequestController extends Controller
         ]);
 
         // باید حداقل یکی از دسته‌بندی یا خدمت مشخص باشد
-        if (empty($data['request_type']) && empty($data['category_id']) && empty($data['serviceSlug']))
+        if (
+            empty($data['request_type']) &&
+            empty($data['category_id']) &&
+            empty($data['serviceSlug'])
+        )
         {
             throw ValidationException::withMessages([
-                'request_type' => ['دسته‌بندی یا خدمت موردنظر مشخص نشده است.'],
+                'request_type' => [
+                    'دسته‌بندی یا خدمت موردنظر مشخص نشده است.',
+                ],
             ]);
         }
 
@@ -85,7 +93,9 @@ class ServiceRequestController extends Controller
         } catch (LockTimeoutException)
         {
             throw ValidationException::withMessages([
-                'captcha_code' => ['سیستم مشغول است. لطفاً دوباره تلاش کنید.'],
+                'captcha_code' => [
+                    'سیستم مشغول است. لطفاً دوباره تلاش کنید.',
+                ],
             ]);
         }
 
@@ -98,43 +108,48 @@ class ServiceRequestController extends Controller
 
         // تعیین خدمت و دسته‌بندی
         $service = null;
+        $category = null;
+
         $serviceSlug = null;
         $requestType = null;
         $serviceName = 'درخواست خدمات';
 
         if (!empty($data['serviceSlug']))
         {
-            // درخواست برای یک خدمت مشخص
+            // درخواست برای خدمت مشخص
             $service = Service::with('category')
                 ->where('slug', $data['serviceSlug'])
                 ->firstOrFail();
 
             $serviceSlug = $service->slug;
             $requestType = $service->category?->slug;
+            $category = $service->category;
 
             $serviceName = $service->title;
         }
         else
         {
-            // درخواست برای دسته‌بندی خدمات
+            // درخواست برای دسته‌بندی
             if (!empty($data['request_type']))
             {
-
-                $category = \App\Models\Service\ServiceCategory::where(
+                $category = ServiceCategory::where(
                     'slug',
                     $data['request_type']
                 )->firstOrFail();
-
-                $requestType = $category->slug;
-                $serviceName = $category->title;
             }
             elseif (!empty($data['category_id']))
             {
-                $category = \App\Models\Service\ServiceCategory::findOrFail($data['category_id']);
+                $category = ServiceCategory::findOrFail(
+                    $data['category_id']
+                );
+            }
+
+            if ($category)
+            {
                 $requestType = $category->slug;
                 $serviceName = $category->title;
+                $serviceSlug = $requestType;
             }
-            $serviceSlug = $requestType;
         }
 
         $name = trim($data['name']);
@@ -160,45 +175,78 @@ class ServiceRequestController extends Controller
             ),
         ]);
 
-        //todo sms_notify_enabled
+        /*
+         * تعیین تنظیمات پیامک:
+         * درخواست خدمت: تنظیمات Service
+         * درخواست دسته‌بندی: تنظیمات ServiceCategory
+         */
+        $smsSettings = $service ?? $category;
 
-        $adminPhone = $this->normalizePhone((string)SiteSetting::current()->contact_phone);
-//        $adminPhone = '09338251884';
-        if ($adminPhone !== '')
+        // ارسال پیامک فقط در صورت فعال بودن
+        if ($smsSettings && $smsSettings->sms_notify_enabled)
         {
-            try
-            {
-                $job = new SendUltraFastSMS(
-                    [
-                        'ServiceName' => $serviceName,
-                        'Name'        => $name,
-                        'Mobile'      => $phone,
-                    ],
-                    $adminPhone,
-                    'request_confirmation_to_admin'
-                );
+            $adminPhone = '';
 
-                dispatch($job)->onQueue('sms_default');
-
-            } catch (\Throwable $e)
+            if ($smsSettings->sms_phone_type === 'support')
             {
-                Log::error('SMS job dispatch failed', [
-                    'request_id' => $serviceRequest->id,
-                    'recipient'  => $adminPhone,
-                    'error'      => $e->getMessage(),
-                ]);
+                // شماره پشتیبانی سایت
+                $adminPhone = $this->normalizePhone((string)SiteSetting::current()->contact_phone);
+            }
+            elseif ($smsSettings->sms_phone_type === 'custom')
+            {
+                // شماره اختصاصی خدمت یا دسته‌بندی
+                $adminPhone = $this->normalizePhone((string)$smsSettings->sms_notification_phone);
+            }
+
+            if ($adminPhone !== '')
+            {
+                try
+                {
+                    $job = new SendUltraFastSMS(
+                        [
+                            'ServiceName' => $serviceName,
+                            'Name'        => $name,
+                            'Mobile'      => $phone,
+                        ],
+                        $adminPhone,
+                        'request_confirmation_to_admin'
+                    );
+
+                    dispatch($job)->onQueue('sms_default');
+
+                } catch (\Throwable $e)
+                {
+                    Log::error('SMS job dispatch failed', [
+                        'request_id' => $serviceRequest->id,
+                        'recipient'  => $adminPhone,
+                        'error'      => $e->getMessage(),
+                    ]);
+                }
             }
         }
 
         return response()->json(['message' => 'ok'], 201);
     }
 
-
+    /**
+     * یکسان‌سازی ارقام فارسی و عربی و حذف فاصله‌ها
+     */
     private function normalizePhone(string $value): string
     {
-        $persian = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-        $arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-        $english = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        $persian = [
+            '۰', '۱', '۲', '۳', '۴',
+            '۵', '۶', '۷', '۸', '۹',
+        ];
+
+        $arabic = [
+            '٠', '١', '٢', '٣', '٤',
+            '٥', '٦', '٧', '٨', '٩',
+        ];
+
+        $english = [
+            '0', '1', '2', '3', '4',
+            '5', '6', '7', '8', '9',
+        ];
 
         $value = str_replace(
             array_merge($persian, $arabic),

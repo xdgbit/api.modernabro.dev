@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin\Service;
 
 use App\Helpers\ApiResponse;
+use App\Http\Requests\Admin\Service\UpdateServiceSmsRequest;
+use App\Models\SiteSetting;
+use App\Models\SmsTemplate;
 use Illuminate\Http\Request;
 use App\Models\Service\Service;
 use Illuminate\Validation\Rule;
@@ -156,14 +159,17 @@ class ServiceController extends Controller
                 );
             }
         }
+        $SiteSetting = SiteSetting::query()->firstOrFail();
+        $contact_phone = $SiteSetting->contact_phone;
+        $smsTemplate = SmsTemplate::query()
+            ->where('name', 'request_confirmation_to_admin')
+            ->first();
 
         return ApiResponse::success([
-            'categories'   => $categories,
-            'service'      => $service,
-            'sms_template' => [
-                'preview'   => config('sms_panels.sms_ir.templates.service_request_notify.preview'),
-                'variables' => ['{service}', '{name}', '{phone}'],
-            ],
+            'categories'    => $categories,
+            'service'       => $service,
+            'support_phone' => $contact_phone,
+            'sms_template'  => $smsTemplate->body,
         ]);
     }
 
@@ -172,19 +178,6 @@ class ServiceController extends Controller
         $validated = $this->validateService($request);
 
         $service = Service::create($validated);
-        if ($service->sms_notify_enabled && $service->phone)
-        {
-            //todo
-//         SmsService::sendPatternTemplate(
-//                mobile: $service->phone,
-//                patternId: config('sms.templates.service_request_notify.pattern_id'),
-//                values: [
-//                    'service' => $service->title,
-//                    'name'    => $data['name'],
-//                    'phone'   => $data['phone'],
-//                ],
-//            );
-        }
 
         return ApiResponse::success($service->fresh(['category']));
     }
@@ -194,6 +187,13 @@ class ServiceController extends Controller
         $validated = $this->validateService($request, $service);
 
         $service->update($validated);
+
+        return ApiResponse::success($service->fresh(['category']));
+    }
+
+    public function updateSms(UpdateServiceSmsRequest $request, Service $service)
+    {
+        $service->update($request->validated());
 
         return ApiResponse::success($service->fresh(['category']));
     }
@@ -224,7 +224,6 @@ class ServiceController extends Controller
             'sort_order'          => ['required', 'integer', 'min:0'],
             'short_description'   => ['nullable', 'string', 'max:500'],
             'description'         => ['nullable', 'string'],
-            'sms_notify_enabled'  => ['boolean'],
         ]);
     }
 

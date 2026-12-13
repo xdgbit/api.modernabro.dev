@@ -4,6 +4,7 @@ import { ref, computed } from 'vue'
 import ServiceSeoTab from './ServiceSeoTab.vue'
 import ServiceInfoTab from './ServiceInfoTab.vue'
 import ServiceImagesTab from './ServiceImagesTab.vue'
+import ServiceSmsTab from './ServiceSmsTab.vue'
 
 const props = defineProps({
     serviceId: {
@@ -42,6 +43,7 @@ const tabs = [
     { key: 'info', title: 'اطلاعات خدمت' },
     { key: 'images', title: 'تصاویر' },
     { key: 'seo', title: 'سئو' },
+    { key: 'sms', title: 'اطلاع‌رسانی پیامکی' },
 ]
 
 function isTabDisabled(key)
@@ -154,6 +156,13 @@ function closePanel()
                 :service-id="currentServiceId"
                 :read-only="readOnly"
                 @saved="hasChanges = true"
+            />
+            <ServiceSmsTab
+                v-else-if="activeTab === 'sms'"
+                :service-id="currentServiceId"
+                :read-only="readOnly"
+                @saved="hasChanges = true"
+                @close="closePanel"
             />
         </div>
     </div>

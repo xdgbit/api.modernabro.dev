@@ -6,6 +6,8 @@ use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Helpers\Classes\LFM;
 use App\Models\Service\ServiceCategory;
+use App\Models\SiteSetting;
+use App\Models\SmsTemplate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -67,11 +69,11 @@ class CategoryController extends Controller
             ->limit(50)
             ->get()
             ->map(fn(ServiceCategory $category) => [
-                'id' => $category->id,
-                'title' => $category->title,
+                'id'     => $category->id,
+                'title'  => $category->title,
                 'parent' => $category->parent
                     ? [
-                        'id' => $category->parent->id,
+                        'id'    => $category->parent->id,
                         'title' => $category->parent->title,
                     ]
                     : null,
@@ -79,11 +81,11 @@ class CategoryController extends Controller
             ->values();
 
         return ApiResponse::success([
-            'total' => $total,
-            'root_count' => $rootCount,
-            'child_count' => $childCount,
-            'empty_count' => $emptyCount,
-            'fa_empty_count' => ConvertNumbersEntoFa($emptyCount),
+            'total'            => $total,
+            'root_count'       => $rootCount,
+            'child_count'      => $childCount,
+            'empty_count'      => $emptyCount,
+            'fa_empty_count'   => ConvertNumbersEntoFa($emptyCount),
             'empty_categories' => $emptyCategories,
         ]);
     }
@@ -96,14 +98,14 @@ class CategoryController extends Controller
 
     public function datatable(Request $request)
     {
-        $search = trim((string) $request->input('search', ''));
+        $search = trim((string)$request->input('search', ''));
 
         $dir = $request->input('dir') === 'asc'
             ? 'asc'
             : 'desc';
 
         $length = min(
-            max((int) $request->input('length', 10), 1),
+            max((int)$request->input('length', 10), 1),
             100
         );
 
@@ -119,7 +121,8 @@ class CategoryController extends Controller
             ->with('parent:id,title')
             ->withCount(['children', 'services']);
 
-        if ($search !== '') {
+        if ($search !== '')
+        {
             $query->where(function ($query) use ($search) {
                 $query->where('title', 'like', "%{$search}%")
                     ->orWhere('slug', 'like', "%{$search}%");
@@ -141,7 +144,8 @@ class CategoryController extends Controller
 
     private function applyFilters($query, Request $request): void
     {
-        if ($request->filled('title')) {
+        if ($request->filled('title'))
+        {
             $query->where(
                 'title',
                 'like',
@@ -149,7 +153,8 @@ class CategoryController extends Controller
             );
         }
 
-        if ($request->filled('slug')) {
+        if ($request->filled('slug'))
+        {
             $query->where(
                 'slug',
                 'like',
@@ -157,16 +162,19 @@ class CategoryController extends Controller
             );
         }
 
-        if ($request->filled('type')) {
-            match ($request->input('type')) {
+        if ($request->filled('type'))
+        {
+            match ($request->input('type'))
+            {
                 'root' => $query->whereNull('parent_id'),
                 'child' => $query->whereNotNull('parent_id'),
                 default => null,
             };
         }
 
-        if ($request->filled('parent_id')) {
-            $query->where('parent_id', (int) $request->parent_id);
+        if ($request->filled('parent_id'))
+        {
+            $query->where('parent_id', (int)$request->parent_id);
         }
     }
 
@@ -190,11 +198,13 @@ class CategoryController extends Controller
 
         $category = null;
 
-        if ($categoryId) {
+        if ($categoryId)
+        {
             $category = ServiceCategory::query()
                 ->find($categoryId);
 
-            if (!$category) {
+            if (!$category)
+            {
                 return ApiResponse::error(
                     'دسته‌بندی خدمات موردنظر پیدا نشد.',
                     null,
@@ -204,10 +214,17 @@ class CategoryController extends Controller
 
             $this->withImageUrl($category);
         }
+        $SiteSetting = SiteSetting::query()->firstOrFail();
+        $contact_phone = $SiteSetting->contact_phone;
+        $smsTemplate = SmsTemplate::query()
+            ->where('name', 'request_confirmation_to_admin')
+            ->first();
 
         return ApiResponse::success([
-            'parents' => $parents,
-            'category' => $category,
+            'parents'       => $parents,
+            'category'      => $category,
+            'support_phone' => $contact_phone,
+            'sms_template'  => $smsTemplate->body,
         ]);
     }
 
@@ -225,11 +242,13 @@ class CategoryController extends Controller
             $validated['parent_id'] ?? null
         );
 
-        if ($parentError) {
+        if ($parentError)
+        {
             return $parentError;
         }
 
-        if ($request->hasFile('image')) {
+        if ($request->hasFile('image'))
+        {
             $validated['file_id'] = $this->uploadToLfm(
                 $request->file('image')
             );
@@ -250,9 +269,10 @@ class CategoryController extends Controller
     */
 
     public function update(
-        Request $request,
+        Request         $request,
         ServiceCategory $serviceCategory
-    ) {
+    )
+    {
         $validated = $this->validateCategory(
             $request,
             $serviceCategory
@@ -260,16 +280,18 @@ class CategoryController extends Controller
 
         $newParentId = $validated['parent_id'] ?? null;
 
-        $parentChanged = (int) ($newParentId ?? 0)
-            !== (int) ($serviceCategory->parent_id ?? 0);
+        $parentChanged = (int)($newParentId ?? 0)
+            !== (int)($serviceCategory->parent_id ?? 0);
 
-        if ($newParentId) {
+        if ($newParentId)
+        {
             $parentError = $this->validateParent(
                 $newParentId,
                 $serviceCategory
             );
 
-            if ($parentError) {
+            if ($parentError)
+            {
                 return $parentError;
             }
         }
@@ -278,7 +300,8 @@ class CategoryController extends Controller
         if (
             $parentChanged &&
             $serviceCategory->children()->exists()
-        ) {
+        )
+        {
             return ApiResponse::error(
                 'این دسته زیرمجموعه دارد و نمی‌تواند زیر دسته دیگری قرار گیرد.',
                 null,
@@ -289,13 +312,16 @@ class CategoryController extends Controller
         $oldFileId = $serviceCategory->file_id;
         $oldLegacyImage = $serviceCategory->image;
 
-        if ($request->hasFile('image')) {
+        if ($request->hasFile('image'))
+        {
             $validated['file_id'] = $this->uploadToLfm(
                 $request->file('image')
             );
 
             $validated['image'] = null;
-        } elseif ($request->boolean('remove_image')) {
+        }
+        elseif ($request->boolean('remove_image'))
+        {
             $validated['file_id'] = null;
             $validated['image'] = null;
         }
@@ -310,7 +336,8 @@ class CategoryController extends Controller
         if (
             array_key_exists('image', $validated) &&
             $oldLegacyImage
-        ) {
+        )
+        {
             $this->deleteLegacyImage($oldLegacyImage);
         }
 
@@ -318,7 +345,8 @@ class CategoryController extends Controller
             array_key_exists('file_id', $validated) &&
             $oldFileId &&
             $oldFileId !== $validated['file_id']
-        ) {
+        )
+        {
             $this->deleteLfmFile($oldFileId);
         }
 
@@ -335,16 +363,19 @@ class CategoryController extends Controller
     */
 
     private function validateParent(
-        ?int $parentId,
+        ?int             $parentId,
         ?ServiceCategory $category = null
-    ) {
-        if (!$parentId) {
+    )
+    {
+        if (!$parentId)
+        {
             return null;
         }
 
         $parent = ServiceCategory::find($parentId);
 
-        if (!$parent) {
+        if (!$parent)
+        {
             return ApiResponse::error(
                 'دسته والد پیدا نشد.',
                 null,
@@ -352,7 +383,8 @@ class CategoryController extends Controller
             );
         }
 
-        if ($category && $parent->id === $category->id) {
+        if ($category && $parent->id === $category->id)
+        {
             return ApiResponse::error(
                 'یک دسته نمی‌تواند والد خودش باشد.',
                 null,
@@ -360,7 +392,8 @@ class CategoryController extends Controller
             );
         }
 
-        if ($parent->parent_id !== null) {
+        if ($parent->parent_id !== null)
+        {
             return ApiResponse::error(
                 'فقط دسته‌های اصلی می‌توانند به عنوان والد انتخاب شوند.',
                 null,
@@ -379,7 +412,8 @@ class CategoryController extends Controller
 
     public function destroy(ServiceCategory $serviceCategory)
     {
-        if ($serviceCategory->services()->exists()) {
+        if ($serviceCategory->services()->exists())
+        {
             return ApiResponse::error(
                 'این دسته‌بندی خدمات، خدمت دارد و قابل حذف نیست.',
                 null,
@@ -387,7 +421,8 @@ class CategoryController extends Controller
             );
         }
 
-        if ($serviceCategory->children()->exists()) {
+        if ($serviceCategory->children()->exists())
+        {
             return ApiResponse::error(
                 'این دسته‌بندی خدمات زیرمجموعه دارد و قابل حذف نیست.',
                 null,
@@ -400,11 +435,13 @@ class CategoryController extends Controller
 
         $serviceCategory->delete();
 
-        if ($oldFileId) {
+        if ($oldFileId)
+        {
             $this->deleteLfmFile($oldFileId);
         }
 
-        if ($oldLegacyImage) {
+        if ($oldLegacyImage)
+        {
             $this->deleteLegacyImage($oldLegacyImage);
         }
 
@@ -421,9 +458,10 @@ class CategoryController extends Controller
     */
 
     private function validateCategory(
-        Request $request,
+        Request          $request,
         ?ServiceCategory $category = null
-    ): array {
+    ): array
+    {
         $validated = $request->validate([
             'parent_id' => [
                 'nullable',
@@ -441,10 +479,8 @@ class CategoryController extends Controller
                 'nullable',
                 'string',
                 'max:255',
-                Rule::unique(
-                    'service_categories',
-                    'slug'
-                )->ignore($category?->id),
+                Rule::unique('service_categories', 'slug')
+                    ->ignore($category?->id),
             ],
 
             'description' => [
@@ -491,10 +527,29 @@ class CategoryController extends Controller
                 'min:0',
             ],
 
-            'request_type' => [
+            'request_type'       => [
                 'nullable',
                 'string',
                 'max:100',
+            ],
+
+            // SMS settings
+            'sms_notify_enabled' => [
+                'required',
+                'boolean',
+            ],
+
+            'sms_phone_type' => [
+                'required_if:sms_notify_enabled,1',
+                'nullable',
+                Rule::in(['support', 'custom']),
+            ],
+
+            'sms_notification_phone' => [
+                'nullable',
+                'required_if:sms_phone_type,custom',
+                'string',
+                'regex:/^09[0-9]{9}$/',
             ],
         ]);
 
@@ -515,18 +570,37 @@ class CategoryController extends Controller
             ?? ($category?->sort_order ?? 0);
 
         $validated['show_on_homepage'] =
-            (bool) $validated['show_on_homepage'];
+            (bool)$validated['show_on_homepage'];
 
         $validated['homepage_sort_order'] =
-            (int) $validated['homepage_sort_order'];
+            (int)$validated['homepage_sort_order'];
+
+        // SMS settings
+        $validated['sms_notify_enabled'] =
+            (bool)$validated['sms_notify_enabled'];
+
+        $validated['sms_phone_type'] =
+            $validated['sms_phone_type'] ?? 'support';
+
+        // شماره اختصاصی فقط در حالت custom معتبر است.
+        if ($validated['sms_phone_type'] !== 'custom')
+        {
+            $validated['sms_notification_phone'] = null;
+        }
+        else
+        {
+            $validated['sms_notification_phone'] = $validated['sms_notification_phone'] ?? null;
+        }
 
         // نوع درخواست فقط برای فرم ثبت درخواست نگهداری می‌شود.
-        if ($validated['homepage_display_type'] !== 'service_form') {
+        if ($validated['homepage_display_type'] !== 'service_form')
+        {
             $validated['request_type'] = null;
         }
 
         return $validated;
     }
+
 
     /*
     |--------------------------------------------------------------------------
@@ -552,7 +626,8 @@ class CategoryController extends Controller
 
     private function deleteLegacyImage(?string $path): void
     {
-        if (!$path || preg_match('#^https?://#', $path)) {
+        if (!$path || preg_match('#^https?://#', $path))
+        {
             return;
         }
 
@@ -564,7 +639,8 @@ class CategoryController extends Controller
         if (!str_starts_with(
             $relative,
             self::LEGACY_IMAGE_DIR . '/'
-        )) {
+        ))
+        {
             return;
         }
 
@@ -574,8 +650,10 @@ class CategoryController extends Controller
 
     private function resolveImageUrl(
         ServiceCategory $category
-    ): ?string {
-        if ($category->file_id) {
+    ): ?string
+    {
+        if ($category->file_id)
+        {
             return LFM::downloadLink($category->file_id);
         }
 
@@ -584,14 +662,16 @@ class CategoryController extends Controller
 
     private function legacyImageUrl(?string $path): ?string
     {
-        if (!$path) {
+        if (!$path)
+        {
             return null;
         }
 
         if (
             preg_match('#^https?://#', $path) ||
             str_starts_with($path, '/storage/')
-        ) {
+        )
+        {
             return $path;
         }
 
@@ -601,7 +681,8 @@ class CategoryController extends Controller
 
     private function withImageUrl(
         ServiceCategory $category
-    ): ServiceCategory {
+    ): ServiceCategory
+    {
         $category->image_url = $this->resolveImageUrl($category);
 
         return $category;
@@ -615,8 +696,9 @@ class CategoryController extends Controller
 
     private function makeUniqueSlug(
         string $title,
-        ?int $ignoreId = null
-    ): string {
+        ?int   $ignoreId = null
+    ): string
+    {
         $base = Str::slug($title) ?: 'service-category';
 
         $slug = $base;
@@ -630,7 +712,8 @@ class CategoryController extends Controller
                 fn($q) => $q->where('id', '!=', $ignoreId)
             )
             ->exists()
-        ) {
+        )
+        {
             $slug = $base . '-' . $i++;
         }
 
@@ -645,15 +728,16 @@ class CategoryController extends Controller
 
     private function transformRow(
         ServiceCategory $category
-    ): array {
+    ): array
+    {
         return [
-            'id' => $category->id,
+            'id'    => $category->id,
             'title' => $category->title,
-            'slug' => $category->slug,
+            'slug'  => $category->slug,
 
             'parent' => $category->parent
                 ? [
-                    'id' => $category->parent->id,
+                    'id'    => $category->parent->id,
                     'title' => $category->parent->title,
                 ]
                 : null,
@@ -663,10 +747,10 @@ class CategoryController extends Controller
 
             'sort_order' => $category->sort_order,
 
-            'show_on_homepage' => $category->show_on_homepage,
+            'show_on_homepage'      => $category->show_on_homepage,
             'homepage_display_type' => $category->homepage_display_type,
             'homepage_display_size' => $category->homepage_display_size,
-            'homepage_sort_order' => $category->homepage_sort_order,
+            'homepage_sort_order'   => $category->homepage_sort_order,
 
             'request_type' => $category->request_type,
 

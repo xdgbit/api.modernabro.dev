@@ -75,6 +75,7 @@ export default {
         stock: (id) => `/admin/service/stock/${id}`,
         update: (id) => `/admin/service/update/${id}`,
         destroy: (id) => `/admin/service/destroy/${id}`,
+        updateSms: (id) => `/admin/service/updateSms/${id}`,
         images: {
             list: (id) => `/admin/service/images/list/${id}`,
             order: (id) => `/admin/service/images/order/${id}`,

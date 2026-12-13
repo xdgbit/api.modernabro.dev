@@ -1,1 +1,0 @@
-import{S as e,y as t}from"./useApi-BPuI6ZR9-BxQmjWlu.js";import{t as n}from"./Login-N59X6cqv.js";t({immediate:!0}),e(n).mount(`#app`);

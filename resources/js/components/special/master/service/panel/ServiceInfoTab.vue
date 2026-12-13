@@ -28,7 +28,10 @@ const saving = ref(false)
 const error = ref(null)
 
 const categories = ref([])
-const smsTemplate = ref({ preview: '', variables: [] })
+const smsTemplate = ref({preview: '', variables: []})
+
+const supportPhone = ref('')
+
 const form = ref({
     title: '',
     slug: '',
@@ -41,6 +44,8 @@ const form = ref({
     short_description: '',
     description: '',
     sms_notify_enabled: false,
+    sms_phone_type: 'support',
+    sms_phone: '',
 })
 
 const canSave = computed(() =>
@@ -109,7 +114,7 @@ async function getData()
         const data = response.data.data
 
         categories.value = data.categories ?? []
-
+        supportPhone.value = data.support_phone ?? ''
         if (!data.service)
         {
             return
@@ -126,6 +131,8 @@ async function getData()
             is_active: !!service.is_active,
             is_in_demand: !!service.is_in_demand,
             sort_order: Number(service.sort_order ?? 0),
+            sms_phone_type: service.sms_phone_type ?? 'support',
+            sms_phone: service.sms_phone ?? '',
             short_description: service.short_description ?? '',
             description: service.description ?? '',
             sms_notify_enabled: !!service.sms_notify_enabled,
@@ -176,7 +183,23 @@ function validate()
         error.value = 'ترتیب نمایش نمی‌تواند منفی باشد.'
         return false
     }
+    if (form.value.sms_notify_enabled)
+    {
+        if (form.value.sms_phone_type === 'support' && !supportPhone.value)
+        {
+            error.value = 'شماره پشتیبانی در تنظیمات سیستم تعریف نشده است.'
+            return false
+        }
 
+        if (
+            form.value.sms_phone_type === 'custom' &&
+            !/^09\d{9}$/.test(form.value.sms_phone.trim())
+        )
+        {
+            error.value = 'شماره موبایل معتبر وارد کنید.'
+            return false
+        }
+    }
     return true
 }
 
@@ -204,6 +227,10 @@ async function saveService()
             short_description: form.value.short_description.trim() || null,
             description: form.value.description || null,
             sms_notify_enabled: !!form.value.sms_notify_enabled,
+            sms_phone_type: form.value.sms_phone_type,
+            sms_phone: form.value.sms_phone_type === 'custom'
+                ? form.value.sms_phone.trim()
+                : null,
         }
 
         const response = isEdit.value
@@ -432,54 +459,156 @@ onMounted(getData)
                     </div>
                 </div>
             </div>
+
+
+            <!-- SMS settings -->
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h3 class="mb-5 font-bold text-slate-800">اطلاع‌رسانی پیامکی</h3>
+                <div class="mb-5">
+                    <h3 class="font-bold text-slate-800">اطلاع‌رسانی پیامکی</h3>
+                    <p class="mt-1 text-sm text-slate-500">
+                        تعیین شماره دریافت‌کننده پیامک درخواست جدید
+                    </p>
+                </div>
 
-                <label
-                    class="flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/50 px-4 py-3 text-sm text-slate-700"
-                    :class="readOnly ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
-                >
-        <span>
-            <strong class="block font-bold text-slate-800">اطلاع‌رسانی درخواست از طریق پیامک</strong>
-            <span class="text-xs text-slate-500">
-                با فعال بودن این گزینه، با هر درخواست جدید این خدمت، پیامک به شماره تماس خدمت ارسال می‌شود.
+                <div class="space-y-4">
+                    <label
+                        class="flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/50 px-4 py-3 text-sm text-slate-700"
+                        :class="readOnly ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+                    >
+            <span>
+                <strong class="block font-bold text-slate-800">
+                    اطلاع‌رسانی درخواست از طریق پیامک
+                </strong>
+                <span class="text-xs text-slate-500">
+                    با فعال‌سازی این گزینه، هنگام ثبت درخواست جدید پیامک ارسال می‌شود.
+                </span>
             </span>
-        </span>
 
-                    <input
-                        v-model="form.sms_notify_enabled"
-                        type="checkbox"
-                        :disabled="readOnly"
-                        class="h-5 w-5 accent-sky-600"
-                    />
-                </label>
-
-                <div class="mt-4">
-                    <label class="mb-2 block text-sm font-medium text-slate-700">
-                        قالب پیامک (تعریف‌شده در سرویس پیامکی)
+                        <input
+                            v-model="form.sms_notify_enabled"
+                            type="checkbox"
+                            :disabled="readOnly"
+                            class="h-5 w-5 accent-sky-600"
+                        />
                     </label>
 
                     <div
-                        dir="rtl"
-                        class="whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-700"
+                        v-if="form.sms_notify_enabled"
+                        class="space-y-4 rounded-xl border border-slate-200 p-4"
                     >
-                        {{ smsTemplate.preview || 'قالبی تعریف نشده است.' }}
+                        <h4 class="text-sm font-bold text-slate-700">
+                            شماره دریافت‌کننده پیامک
+                        </h4>
+
+                        <label
+                            class="flex cursor-pointer items-start gap-3 rounded-lg border p-3"
+                            :class="form.sms_phone_type === 'support'
+                    ? 'border-teal-300 bg-teal-50/50'
+                    : 'border-slate-200'"
+                        >
+                            <input
+                                v-model="form.sms_phone_type"
+                                type="radio"
+                                value="support"
+                                :disabled="readOnly"
+                                class="mt-1 h-4 w-4 accent-teal-600"
+                            />
+
+                            <span>
+                    <strong class="block text-sm text-slate-800">
+                        استفاده از شماره تماس پشتیبانی
+                    </strong>
+
+                    <span class="mt-1 block text-xs text-slate-500">
+                        شماره پیش‌فرض پشتیبانی
+                    </span>
+
+                    <span
+                        v-if="supportPhone"
+                        class="mt-2 block text-sm font-bold"
+                        dir="ltr"
+                    >
+                        {{ supportPhone }}
+                    </span>
+
+                    <span
+                        v-else
+                        class="mt-2 block text-xs text-red-600"
+                    >
+                        شماره پشتیبانی تعریف نشده است.
+                    </span>
+                </span>
+                        </label>
+
+                        <label
+                            class="flex cursor-pointer items-start gap-3 rounded-lg border p-3"
+                            :class="form.sms_phone_type === 'custom'
+                    ? 'border-teal-300 bg-teal-50/50'
+                    : 'border-slate-200'"
+                        >
+                            <input
+                                v-model="form.sms_phone_type"
+                                type="radio"
+                                value="custom"
+                                :disabled="readOnly"
+                                class="mt-1 h-4 w-4 accent-teal-600"
+                            />
+
+                            <span>
+                    <strong class="block text-sm text-slate-800">
+                        وارد کردن شماره دیگر
+                    </strong>
+                    <span class="mt-1 block text-xs text-slate-500">
+                        شماره اختصاصی دریافت پیامک را وارد کنید.
+                    </span>
+                </span>
+                        </label>
+
+                        <div v-if="form.sms_phone_type === 'custom'">
+                            <label class="mb-2 block text-sm font-medium text-slate-700">
+                                شماره موبایل دریافت‌کننده
+                            </label>
+
+                            <input
+                                v-model="form.sms_phone"
+                                type="tel"
+                                inputmode="numeric"
+                                dir="ltr"
+                                maxlength="11"
+                                placeholder="09123456789"
+                                :disabled="readOnly"
+                                :class="inputClass"
+                            />
+                        </div>
                     </div>
 
-                    <div class="mt-2 flex flex-wrap gap-2">
-            <span
-                v-for="variable in smsTemplate.variables"
-                :key="variable"
-                class="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-500"
-                dir="ltr"
-            >
-                {{ variable }}
-            </span>
-                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">
+                            قالب پیامک (تعریف‌شده در سرویس پیامکی)
+                        </label>
 
-                    <p class="mt-2 text-[11px] text-slate-400">
-                        این قالب فقط نمایش داده می‌شود و از پنل سرویس پیامکی قابل ویرایش است.
-                    </p>
+                        <div
+                            dir="rtl"
+                            class="whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-700"
+                        >
+                            {{ smsTemplate.preview || 'قالبی تعریف نشده است.' }}
+                        </div>
+
+                        <div class="mt-2 flex flex-wrap gap-2">
+                <span
+                    v-for="variable in smsTemplate.variables"
+                    :key="variable"
+                    class="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-500"
+                    dir="ltr"
+                >
+                    {{ variable }}
+                </span>
+                        </div>
+
+                        <p class="mt-2 text-[11px] text-slate-400">
+                            این قالب فقط نمایش داده می‌شود و از پنل سرویس پیامکی قابل ویرایش است.
+                        </p>
+                    </div>
                 </div>
             </div>
             <!-- Description -->

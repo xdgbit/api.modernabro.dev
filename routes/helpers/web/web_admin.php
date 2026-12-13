@@ -71,6 +71,7 @@ Route::group(['prefix' => 'service'], function () {
         Route::get('/show/{service}', [ServiceSeoController::class, 'show']);
         Route::put('/update/{service}', [ServiceSeoController::class, 'update']);
     });
+    Route::patch('/updateSms/{service}', [ServiceController::class, 'updateSms']);
     Route::group(['prefix' => 'images'], function () {
         Route::get('/list/{service}', [ServiceImageController::class, 'list']);
         Route::put('/order/{service}', [ServiceImageController::class, 'order']);

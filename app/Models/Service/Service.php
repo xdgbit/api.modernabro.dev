@@ -26,10 +26,12 @@ class Service extends Model
         'sort_order',
         'description',
         'short_description',
-        'phone',
         'meta_title',
         'meta_description',
+        'phone',
+        'sms_phone_type',
         'sms_notify_enabled',
+        'sms_notification_phone',
     ];
     protected $appends = ['cover_image'];
 
