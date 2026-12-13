@@ -1,3 +1,4 @@
+
 <script setup>
 import { useRouter } from 'vue-router'
 
@@ -15,6 +16,7 @@ import {
 } from 'vue'
 
 const router = useRouter()
+
 const profileMenuRef = ref(null)
 const showProfileMenu = ref(false)
 
@@ -28,12 +30,34 @@ const fullName = [
 
 const UserName = userExpert?.username || 'کارشناس'
 
-const handleClickOutside = (event) => {
-    if (!profileMenuRef.value) {
-        return
-    }
+// تعداد درخواست‌های جدید خدمات
+const serviceRequestBadge = ref(0)
 
-    if (!profileMenuRef.value.contains(event.target)) {
+const getBadges = async () => {
+    try {
+        const response = await axios.post(
+            Routes.dashboard.get_badge_data
+        )
+
+        serviceRequestBadge.value = Number(
+            response.data.data.service_request_badge ?? 0
+        )
+    } catch (error) {
+        console.error('Error fetching badges:', error)
+    }
+}
+
+const serviceRequestBadgeText = () => {
+    return serviceRequestBadge.value > 99
+        ? '۹۹+'
+        : serviceRequestBadge.value.toLocaleString('fa-IR')
+}
+
+const handleClickOutside = (event) => {
+    if (
+        profileMenuRef.value &&
+        !profileMenuRef.value.contains(event.target)
+    ) {
         showProfileMenu.value = false
     }
 }
@@ -45,14 +69,6 @@ const changePassword = () => {
         name: 'admin.change-password',
     })
 }
-
-onMounted(() => {
-    document.addEventListener('mousedown', handleClickOutside)
-})
-
-onBeforeUnmount(() => {
-    document.removeEventListener('mousedown', handleClickOutside)
-})
 
 const toggleProfileMenu = () => {
     showProfileMenu.value = !showProfileMenu.value
@@ -67,6 +83,16 @@ const logout = async () => {
         console.error(error)
     }
 }
+
+onMounted(() => {
+    document.addEventListener('mousedown', handleClickOutside)
+
+    getBadges()
+})
+
+onBeforeUnmount(() => {
+    document.removeEventListener('mousedown', handleClickOutside)
+})
 </script>
 
 <template>
@@ -95,18 +121,22 @@ const logout = async () => {
             <!-- Actions -->
             <div class="flex items-center gap-2">
 
-                <!-- Notifications -->
-                <button
-                    type="button"
-                    aria-label="اعلان‌ها"
+                <!-- Service Requests -->
+                <router-link
+                    to="/service/requests"
                     class="relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 transition hover:bg-[#bcc1c9] hover:text-slate-900"
+                    aria-label="درخواست‌های خدمات"
+                    title="درخواست‌های خدمات"
                 >
                     <Bell :size="19" />
 
                     <span
-                        class="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-[#cfd3d9]"
-                    />
-                </button>
+                        v-if="serviceRequestBadge > 0"
+                        class="absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-[#cfd3d9]"
+                    >
+                        {{ serviceRequestBadgeText() }}
+                    </span>
+                </router-link>
 
                 <div class="mx-2 h-7 w-px bg-[#9ea4ad]" />
 
@@ -168,6 +198,7 @@ const logout = async () => {
                             @click="changePassword"
                         >
                             <LockKeyhole :size="17" />
+
                             <span>
                                 تغییر رمز عبور
                             </span>
