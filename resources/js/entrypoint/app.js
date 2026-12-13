@@ -6,7 +6,7 @@ import '@fortawesome/fontawesome-free/css/all.min.css'
 
 import {createApp} from 'vue'
 import {createPinia} from 'pinia'
-
+import { registerSW } from 'virtual:pwa-register'
 import App from './../App.vue'
 import router from './../router'
 import GlobalComponents from './../components/lib'
@@ -57,6 +57,9 @@ app.use(vfm)
 
 setJsPanelVueApp(app)
 
+registerSW({
+    immediate: true,
+})
 // Mount Vue
 app.mount('#app')
 

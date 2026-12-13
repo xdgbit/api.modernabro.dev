@@ -6,6 +6,7 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
     plugins: [
@@ -37,6 +38,33 @@ export default defineConfig({
         }),
 
         tailwindcss(),
+
+        VitePWA({
+            strategies: 'injectManifest',
+
+            srcDir: 'resources/js',
+            filename: 'service-worker.js',
+            outDir: 'public',
+
+            registerType: 'autoUpdate',
+            injectRegister: false,
+            manifest: false,
+
+            injectManifest: {
+                rollupFormat: 'iife',
+
+                globDirectory: 'public',
+
+                globPatterns: [
+                    'build/**/*.{js,css,woff,woff2,png,svg,webp,ico}',
+                    'offline.html',
+                ],
+
+                globIgnores: [
+                    '**/*.map',
+                ],
+            },
+        }),
     ],
 
     resolve: {

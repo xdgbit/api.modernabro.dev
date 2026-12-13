@@ -119,7 +119,14 @@ class ServiceRequestController extends Controller
             // درخواست برای دسته‌بندی خدمات
             if (!empty($data['request_type']))
             {
-                $requestType = $data['request_type'];
+
+                $category = \App\Models\Service\ServiceCategory::where(
+                    'slug',
+                    $data['request_type']
+                )->firstOrFail();
+
+                $requestType = $category->slug;
+                $serviceName = $category->title;
             }
             elseif (!empty($data['category_id']))
             {

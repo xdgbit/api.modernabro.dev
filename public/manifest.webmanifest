@@ -1,16 +1,24 @@
 {
-    "id": "/",
-    "name": "سکنا",
-    "short_name": "سکنا",
-    "description": "سامانه رزرو اقامتگاه سکنا",
-    "lang": "fa",
+    "id": "/admin",
+    "name": "مدرن آبرو | پنل مدیریت",
+    "short_name": "مدرن آبرو",
+    "description": "سیستم مدیریت فروشگاه مدرن آبرو",
+    "lang": "fa-IR",
     "dir": "rtl",
-    "start_url": "/",
-    "scope": "/",
+    "start_url": "/admin",
+    "scope": "/admin",
     "display": "standalone",
-    "orientation": "portrait",
+    "display_override": [
+        "standalone",
+        "minimal-ui"
+    ],
+    "orientation": "any",
     "background_color": "#ffffff",
     "theme_color": "#ffffff",
+    "categories": [
+        "business",
+        "productivity"
+    ],
     "icons": [
         {
             "src": "/images/icon-192.png",
@@ -25,7 +33,7 @@
             "purpose": "any"
         },
         {
-            "src": "/images/icon-512.png",
+            "src": "/images/icon-maskable-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
